@@ -1,0 +1,10 @@
+<!--
+  Placeholder logo mark. Replace this file with the real Patina mark:
+  square viewBox, transparent background, works at 20 px and at 128 px.
+  The sidebar, onboarding and about screen all read it through <Logo />.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <title>Patina</title>
+  <circle cx="32" cy="32" r="20" fill="none" stroke="#3fb5ad" stroke-width="7"/>
+  <circle cx="32" cy="32" r="7" fill="#9fdcd5"/>
+</svg>
