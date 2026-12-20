@@ -3,6 +3,7 @@ export { Button, buttonClasses, IconButton } from "./components/Button";
 export { Dialog } from "./components/Dialog";
 export type { BadgeTone } from "./components/Feedback";
 export { Badge, EmptyState, ErrorState, Kbd, Progress, Skeleton } from "./components/Feedback";
+export type { SelectOption } from "./components/Form";
 export { Field, Input, Select, Switch } from "./components/Form";
 export { Logo } from "./components/Logo";
 export { Tabs } from "./components/Tabs";

@@ -52,3 +52,9 @@ Why: AppImage works with Tauri's updater; the owner runs Arch.
 
 Choice: GPL-3.0-only, enforced on dependencies by `cargo-deny`. TypeScript types are generated from `crates/core` with `ts-rs` rather than `specta`.
 Why: GPL-3.0 as the project requires. `ts-rs` is stable (12.x), while `specta` 2 is still a release candidate.
+
+## 2026-12-20: Launcher database is SQLite
+
+Context: the launcher keeps the library, sources, launch options, play sessions and settings for several local profiles.
+Choice: one SQLite file through `sqlx`, the same stack as the Depot, with migrations in `crates/launcher/migrations/`.
+Why: one embedded file with no service to run, transactional imports, and one query toolchain for both programs.

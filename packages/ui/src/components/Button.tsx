@@ -10,6 +10,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: ButtonSize;
   icon?: LucideIcon;
   isLoading?: boolean;
+  /** `square` is for icon-only buttons; use `IconButton`. */
+  shape?: ButtonShape;
   ref?: Ref<HTMLButtonElement>;
   children?: ReactNode;
 };
@@ -22,20 +24,31 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: "h-8 gap-2 px-3 text-sm",
-  md: "h-10 gap-2 px-4 text-sm",
-  lg: "h-12 gap-3 px-6 text-base",
+  sm: "h-8 gap-2 text-sm",
+  md: "h-10 gap-2 text-sm",
+  lg: "h-12 gap-3 text-base",
 };
+
+// Padding and square width are separate so the two shapes never set conflicting classes.
+const PADDING_CLASSES: Record<ButtonSize, string> = { sm: "px-3", md: "px-4", lg: "px-6" };
+const SQUARE_CLASSES: Record<ButtonSize, string> = { sm: "w-8", md: "w-10", lg: "w-12" };
+
+type ButtonShape = "default" | "square";
 
 const ICON_SIZE: Record<ButtonSize, number> = { sm: 16, md: 16, lg: 20 };
 
-export const buttonClasses = (variant: ButtonVariant = "secondary", size: ButtonSize = "md") =>
+export const buttonClasses = (
+  variant: ButtonVariant = "secondary",
+  size: ButtonSize = "md",
+  shape: ButtonShape = "default",
+) =>
   cx(
     "inline-flex select-none items-center justify-center rounded-md font-semibold whitespace-nowrap",
     "transition-colors duration-(--duration-fast) ease-standard",
     "disabled:pointer-events-none disabled:opacity-50",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
+    shape === "square" ? SQUARE_CLASSES[size] : PADDING_CLASSES[size],
   );
 
 /**
@@ -47,6 +60,7 @@ export function Button({
   size = "md",
   icon: Icon,
   isLoading = false,
+  shape = "default",
   disabled,
   className,
   children,
@@ -59,7 +73,7 @@ export function Button({
       type={type}
       disabled={disabled || isLoading}
       aria-busy={isLoading || undefined}
-      className={cx(buttonClasses(variant, size), className)}
+      className={cx(buttonClasses(variant, size, shape), className)}
       {...rest}
     >
       {isLoading ? (
@@ -86,14 +100,14 @@ export function IconButton({
   className,
   ...rest
 }: IconButtonProps) {
-  const square: Record<ButtonSize, string> = { sm: "w-8 px-0", md: "w-10 px-0", lg: "w-12 px-0" };
   return (
     <Button
       variant={variant}
       size={size}
       aria-label={label}
       title={label}
-      className={cx(square[size], className)}
+      shape="square"
+      className={className}
       {...rest}
     >
       <Icon size={ICON_SIZE[size]} aria-hidden />

@@ -1,31 +1,160 @@
-import type { InputHTMLAttributes, ReactNode, Ref, SelectHTMLAttributes } from "react";
-import { useId } from "react";
+import { Check, ChevronDown } from "lucide-react";
+import type { InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../cx";
 
+// No width here: inputs fill their container, selects size to their options.
 const FIELD_CLASSES =
-  "h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle hover:border-border-strong disabled:opacity-50";
+  "h-10 rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle hover:border-border-strong disabled:opacity-50";
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputElement> };
 
 export function Input({ className, ...rest }: InputProps) {
-  return <input className={cx(FIELD_CLASSES, className)} {...rest} />;
+  return <input className={cx(FIELD_CLASSES, "w-full", className)} {...rest} />;
 }
 
-type SelectOption = { value: string; label: string };
+export type SelectOption = { value: string; label: string };
 
-type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "children"> & {
+type SelectProps = {
   options: SelectOption[];
+  value: string;
+  onChange: (value: string) => void;
+  id?: string;
+  "aria-label"?: string;
+  disabled?: boolean;
+  className?: string;
 };
 
-export function Select({ options, className, ...rest }: SelectProps) {
+/**
+ * A select built from a button and a listbox, not the native element: native
+ * popups take the keyboard away from the page and a controller cannot drive them.
+ * Enter, Space or the controller's A button opens it; arrows move; Escape closes.
+ */
+export function Select({
+  options,
+  value,
+  onChange,
+  id,
+  disabled,
+  className,
+  ...aria
+}: SelectProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  const selected = options[selectedIndex];
+
+  useEffect(() => {
+    if (!isOpen) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)?.focus();
+  }, [isOpen, activeIndex]);
+
+  const open = () => {
+    setActiveIndex(selectedIndex);
+    setIsOpen(true);
+  };
+  const close = () => {
+    setIsOpen(false);
+    buttonRef.current?.focus();
+  };
+  const choose = (option: SelectOption) => {
+    if (option.value !== value) onChange(option.value);
+    close();
+  };
+
+  const onListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const last = options.length - 1;
+    const moves: Record<string, number> = {
+      ArrowDown: Math.min(activeIndex + 1, last),
+      ArrowUp: Math.max(activeIndex - 1, 0),
+      Home: 0,
+      End: last,
+    };
+    const next = moves[event.key];
+    if (next !== undefined) {
+      event.preventDefault();
+      setActiveIndex(next);
+    } else if (event.key === "Escape" || event.key === "Tab") {
+      event.preventDefault();
+      close();
+    }
+  };
+
   return (
-    <select className={cx(FIELD_CLASSES, "pr-8", className)} {...rest}>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+    <span className={cx("relative inline-flex", className)}>
+      <button
+        ref={buttonRef}
+        id={id}
+        type="button"
+        disabled={disabled}
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? listId : undefined}
+        onClick={() => (isOpen ? close() : open())}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowDown" && event.altKey) {
+            event.preventDefault();
+            open();
+          }
+        }}
+        className={cx(
+          FIELD_CLASSES,
+          "inline-flex w-full items-center justify-between gap-3 text-left",
+        )}
+        {...aria}
+      >
+        <span className="truncate">{selected?.label}</span>
+        <ChevronDown aria-hidden size={16} className="shrink-0 text-fg-subtle" />
+      </button>
+      {isOpen && (
+        <div
+          ref={listRef}
+          id={listId}
+          role="listbox"
+          aria-label={aria["aria-label"]}
+          onKeyDown={onListKeyDown}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+          }}
+          className="absolute top-full left-0 z-30 mt-1 max-h-72 min-w-full overflow-y-auto rounded-md border border-border bg-surface-raised py-1 shadow-overlay"
+        >
+          {options.map((option, index) => (
+            <div
+              key={option.value}
+              role="option"
+              tabIndex={-1}
+              data-index={index}
+              aria-selected={option.value === value}
+              onClick={() => choose(option)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  choose(option);
+                }
+              }}
+              onMouseEnter={() => setActiveIndex(index)}
+              className={cx(
+                "flex h-9 cursor-pointer items-center gap-2 whitespace-nowrap px-3 text-sm outline-none",
+                index === activeIndex ? "bg-surface-hover text-fg" : "text-fg-muted",
+              )}
+            >
+              <Check
+                aria-hidden
+                size={14}
+                className={option.value === value ? "text-accent" : "invisible"}
+              />
+              {option.label}
+            </div>
+          ))}
+        </div>
+      )}
+    </span>
   );
 }
 
