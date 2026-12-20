@@ -200,7 +200,7 @@ impl LibrarySource for SteamSource {
                 });
             }
         }
-        games.sort_by(|left, right| left.title.to_lowercase().cmp(&right.title.to_lowercase()));
+        games.sort_by_key(|game| game.title.to_lowercase());
         Ok(games)
     }
 }
