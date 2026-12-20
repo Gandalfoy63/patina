@@ -1,0 +1,131 @@
+/*
+ * Patina design tokens (docs: section 5.2 of the project rules).
+ *
+ * Raw scales live on :root and are never used by components directly.
+ * Components use the semantic names from @theme through Tailwind utilities,
+ * so a light or high-contrast theme only redefines the raw scales.
+ */
+
+:root {
+  /* Neutral, slightly cool. Nothing large is pure black. */
+  --neutral-50: oklch(0.97 0.004 250);
+  --neutral-100: oklch(0.93 0.006 250);
+  --neutral-200: oklch(0.86 0.008 250);
+  --neutral-300: oklch(0.76 0.01 250);
+  --neutral-400: oklch(0.64 0.012 250);
+  --neutral-500: oklch(0.53 0.013 250);
+  --neutral-600: oklch(0.43 0.013 250);
+  --neutral-700: oklch(0.34 0.012 250);
+  --neutral-800: oklch(0.27 0.011 250);
+  --neutral-850: oklch(0.23 0.01 250);
+  --neutral-900: oklch(0.2 0.01 250);
+  --neutral-950: oklch(0.165 0.009 250);
+
+  /* The one accent: verdigris, the colour of a copper patina. */
+  --verdigris-300: oklch(0.84 0.09 185);
+  --verdigris-400: oklch(0.77 0.105 185);
+  --verdigris-500: oklch(0.7 0.11 185);
+  --verdigris-600: oklch(0.61 0.1 185);
+
+  --duration-fast: 100ms;
+  --duration-base: 150ms;
+  --duration-slow: 250ms;
+}
+
+@theme {
+  --color-*: initial;
+
+  --color-canvas: var(--neutral-950);
+  --color-surface: var(--neutral-900);
+  --color-surface-raised: var(--neutral-850);
+  --color-surface-hover: var(--neutral-800);
+  --color-border: var(--neutral-800);
+  --color-border-strong: var(--neutral-700);
+
+  --color-fg: var(--neutral-50);
+  --color-fg-muted: var(--neutral-300);
+  --color-fg-subtle: var(--neutral-400);
+
+  /* Reserved for Play, Install, Download, focus rings and the selected state. */
+  --color-accent: var(--verdigris-500);
+  --color-accent-hover: var(--verdigris-400);
+  --color-accent-pressed: var(--verdigris-600);
+  --color-on-accent: var(--neutral-950);
+  --color-focus: var(--verdigris-300);
+
+  /* State colours always come with an icon or a label. */
+  --color-success: oklch(0.74 0.15 145);
+  --color-warning: oklch(0.81 0.14 80);
+  --color-danger: oklch(0.67 0.18 25);
+  --color-info: oklch(0.72 0.11 245);
+
+  /* The only allowed gradient stop: a scrim over cover and hero art. */
+  --color-scrim: oklch(0.165 0.009 250 / 0.88);
+  --color-transparent: transparent;
+
+  --font-*: initial;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", monospace;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-semibold: 600;
+
+  /* 1.2 ratio around a 14 px body (text-sm). Rem based so OS text size applies. */
+  --text-*: initial;
+  --text-xs: 0.729rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1.05rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.26rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.512rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.814rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-3xl: 2.177rem;
+  --text-3xl--line-height: 2.5rem;
+  --text-4xl: 2.613rem;
+  --text-4xl--line-height: 3rem;
+
+  /* 4 px grid. Use steps 1, 2, 3, 4, 6, 8, 12, 16 (4 to 64 px). */
+  --spacing: 0.25rem;
+
+  /* Nested elements take the next smaller radius. */
+  --radius-*: initial;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+
+  --shadow-*: initial;
+  --shadow-overlay: 0 8px 24px oklch(0 0 0 / 0.4);
+
+  --ease-*: initial;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must beat every component transition */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: reduced motion must beat every component transition */
+}
