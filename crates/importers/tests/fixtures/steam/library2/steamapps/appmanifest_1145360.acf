@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"1145360"
+	"Universe"		"1"
+	"name"		"Hades"
+	"StateFlags"		"4"
+	"installdir"		"Hades"
+	"LastUpdated"		"1700000000"
+	"SizeOnDisk"		"15000000000"
+	"buildid"		"555"
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+}

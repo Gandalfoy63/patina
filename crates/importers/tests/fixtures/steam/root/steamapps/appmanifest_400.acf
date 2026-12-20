@@ -1,0 +1,15 @@
+"AppState"
+{
+	"appid"		"400"
+	"Universe"		"1"
+	"name"		"Portal"
+	"StateFlags"		"1026"
+	"installdir"		"Portal"
+	"LastUpdated"		"1700000000"
+	"SizeOnDisk"		"4294967296"
+	"buildid"		"123456"
+	"UserConfig"
+	{
+		"language"		"english"
+	}
+}

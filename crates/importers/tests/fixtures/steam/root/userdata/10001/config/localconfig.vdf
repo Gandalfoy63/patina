@@ -1,0 +1,31 @@
+"UserLocalConfigStore"
+{
+	"Offline"
+	{
+		"Ticket"		"FAKE-TICKET-NOT-A-SECRET"
+		"Signature"		"FAKE-SIGNATURE-NOT-A-SECRET"
+	}
+	"Software"
+	{
+		"Valve"
+		{
+			"Steam"
+			{
+				"apps"
+				{
+					"620"
+					{
+						"LastPlayed"		"1700000000"
+						"Playtime"		"754"
+						"Playtime2wks"		"30"
+					}
+					"1145360"
+					{
+						"Playtime"		"2400"
+						"LastPlayed"		"0"
+					}
+				}
+			}
+		}
+	}
+}
