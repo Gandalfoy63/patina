@@ -2,5 +2,9 @@
 //!
 //! Anything that crosses the launcher and Depot boundary is defined here once,
 //! so both sides serialize the same shape. See `docs/provider-api.md`.
+//! TypeScript types are generated with `cargo test -p patina-core`.
 
 pub mod api;
+pub mod game;
+pub mod manifest;
+pub mod platform;
