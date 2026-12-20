@@ -10,9 +10,12 @@ publish.workspace = true
 [dependencies]
 patina-core.workspace = true
 
+crc32fast.workspace = true
 dirs.workspace = true
+quick-xml.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha1.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 walkdir.workspace = true

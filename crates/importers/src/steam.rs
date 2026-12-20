@@ -197,6 +197,8 @@ impl LibrarySource for SteamSource {
                     artwork: self.artwork(manifest.app_id),
                     metadata: GameMetadata::default(),
                     version: manifest.build_id.clone(),
+                    file_format: None,
+                    serial: None,
                 });
             }
         }

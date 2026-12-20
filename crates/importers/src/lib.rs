@@ -3,7 +3,11 @@
 //! Scans read files synchronously: callers on an async runtime run them in
 //! `spawn_blocking`.
 
+pub mod dat;
+pub mod hashing;
 pub mod library_folder;
+pub mod rom_detect;
+pub mod rom_folder;
 pub mod steam;
 pub mod vdf;
 
@@ -30,6 +34,10 @@ pub struct ImportedGame {
     pub artwork: Artwork,
     pub metadata: GameMetadata,
     pub version: Option<String>,
+    /// For ROMs and disc images: the file extension (`iso`, `nsp`).
+    pub file_format: Option<String>,
+    /// A disc serial (`SLUS-20312`) or Switch title id, when known.
+    pub serial: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

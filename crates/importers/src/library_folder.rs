@@ -86,6 +86,8 @@ impl LibraryFolderSource {
             },
             metadata: manifest.metadata.clone(),
             version: manifest.version.clone(),
+            file_format: (manifest.platform != Platform::Pc).then(|| manifest.format.clone()),
+            serial: None,
         })
     }
 }
