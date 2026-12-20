@@ -75,11 +75,13 @@ const BADGE_TONES: Record<BadgeTone, string> = {
 type BadgeProps = {
   tone?: BadgeTone;
   icon?: LucideIcon;
+  /** Any 12 px mark in place of `icon`, such as a brand logo. */
+  leading?: ReactNode;
   children: ReactNode;
   className?: string;
 };
 
-export function Badge({ tone = "neutral", icon: Icon, children, className }: BadgeProps) {
+export function Badge({ tone = "neutral", icon: Icon, leading, children, className }: BadgeProps) {
   return (
     <span
       className={cx(
@@ -88,7 +90,7 @@ export function Badge({ tone = "neutral", icon: Icon, children, className }: Bad
         className,
       )}
     >
-      {Icon && <Icon size={12} aria-hidden />}
+      {leading ?? (Icon && <Icon size={12} aria-hidden />)}
       {children}
     </span>
   );

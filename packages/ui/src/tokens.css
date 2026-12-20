@@ -7,25 +7,30 @@
  */
 
 :root {
-  /* Neutral, slightly cool. Nothing large is pure black. */
-  --neutral-50: oklch(0.97 0.004 250);
-  --neutral-100: oklch(0.93 0.006 250);
-  --neutral-200: oklch(0.86 0.008 250);
-  --neutral-300: oklch(0.76 0.01 250);
-  --neutral-400: oklch(0.64 0.012 250);
-  --neutral-500: oklch(0.53 0.013 250);
-  --neutral-600: oklch(0.43 0.013 250);
-  --neutral-700: oklch(0.34 0.012 250);
-  --neutral-800: oklch(0.27 0.011 250);
-  --neutral-850: oklch(0.23 0.01 250);
-  --neutral-900: oklch(0.2 0.01 250);
-  --neutral-950: oklch(0.165 0.009 250);
+  /* Navy neutrals in the spirit of Steam's client: blue grey, never pure black. */
+  --navy-50: oklch(0.96 0.008 245);
+  --navy-100: oklch(0.91 0.016 240);
+  --navy-200: oklch(0.85 0.022 240);
+  --navy-300: oklch(0.75 0.024 245);
+  --navy-400: oklch(0.65 0.022 245);
+  --navy-500: oklch(0.54 0.026 248);
+  --navy-600: oklch(0.44 0.032 248);
+  --navy-700: oklch(0.37 0.036 248);
+  --navy-800: oklch(0.31 0.036 250);
+  --navy-850: oklch(0.27 0.033 252);
+  --navy-900: oklch(0.235 0.029 255);
+  --navy-950: oklch(0.195 0.022 260);
 
-  /* The one accent: verdigris, the colour of a copper patina. */
-  --verdigris-300: oklch(0.84 0.09 185);
-  --verdigris-400: oklch(0.77 0.105 185);
-  --verdigris-500: oklch(0.7 0.11 185);
-  --verdigris-600: oklch(0.61 0.1 185);
+  /* Accent: a clear sky blue, for focus, the selected state and links. */
+  --sky-300: oklch(0.84 0.09 235);
+  --sky-400: oklch(0.77 0.115 237);
+  --sky-500: oklch(0.69 0.15 245);
+  --sky-600: oklch(0.61 0.15 250);
+
+  /* Play green: Play, Install and Download, nothing else. White text on 500 passes 4.5:1. */
+  --green-400: oklch(0.62 0.16 136);
+  --green-500: oklch(0.56 0.15 138);
+  --green-600: oklch(0.5 0.13 140);
 
   --duration-fast: 100ms;
   --duration-base: 150ms;
@@ -35,23 +40,29 @@
 @theme {
   --color-*: initial;
 
-  --color-canvas: var(--neutral-950);
-  --color-surface: var(--neutral-900);
-  --color-surface-raised: var(--neutral-850);
-  --color-surface-hover: var(--neutral-800);
-  --color-border: var(--neutral-800);
-  --color-border-strong: var(--neutral-700);
+  --color-canvas: var(--navy-950);
+  --color-surface: var(--navy-900);
+  --color-surface-raised: var(--navy-850);
+  --color-surface-hover: var(--navy-800);
+  --color-border: var(--navy-800);
+  --color-border-strong: var(--navy-700);
 
-  --color-fg: var(--neutral-50);
-  --color-fg-muted: var(--neutral-300);
-  --color-fg-subtle: var(--neutral-400);
+  --color-fg: var(--navy-100);
+  --color-fg-muted: var(--navy-300);
+  --color-fg-subtle: var(--navy-400);
 
-  /* Reserved for Play, Install, Download, focus rings and the selected state. */
-  --color-accent: var(--verdigris-500);
-  --color-accent-hover: var(--verdigris-400);
-  --color-accent-pressed: var(--verdigris-600);
-  --color-on-accent: var(--neutral-950);
-  --color-focus: var(--verdigris-300);
+  /* Focus rings, the selected state, links and search highlights. */
+  --color-accent: var(--sky-400);
+  --color-accent-hover: var(--sky-300);
+  --color-accent-pressed: var(--sky-500);
+  --color-on-accent: var(--navy-950);
+  --color-focus: var(--sky-300);
+
+  /* Play, Install and Download buttons only. */
+  --color-play: var(--green-500);
+  --color-play-hover: var(--green-400);
+  --color-play-pressed: var(--green-600);
+  --color-on-play: var(--navy-50);
 
   /* State colours always come with an icon or a label. */
   --color-success: oklch(0.74 0.15 145);
@@ -59,8 +70,8 @@
   --color-danger: oklch(0.67 0.18 25);
   --color-info: oklch(0.72 0.11 245);
 
-  /* The only allowed gradient stop: a scrim over cover and hero art. */
-  --color-scrim: oklch(0.165 0.009 250 / 0.88);
+  /* Gradients only as a scrim over game art. */
+  --color-scrim: oklch(0.195 0.022 260 / 0.88);
   --color-transparent: transparent;
 
   --font-*: initial;

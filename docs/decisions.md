@@ -58,3 +58,9 @@ Why: GPL-3.0 as the project requires. `ts-rs` is stable (12.x), while `specta` 2
 Context: the launcher keeps the library, sources, launch options, play sessions and settings for several local profiles.
 Choice: one SQLite file through `sqlx`, the same stack as the Depot, with migrations in `crates/launcher/migrations/`.
 Why: one embedded file with no service to run, transactional imports, and one query toolchain for both programs.
+
+## 2026-12-20: The launcher takes the look of Steam
+
+Context: the owner asked for the look and feel of Steam, its search, and an ambient background. This replaces the verdigris style above.
+Choice: navy surfaces, a sky-blue accent, green Play buttons, Steam-style search with capsule art, Steam's library layout with a game list, a game page action bar, and a blurred backdrop of the current game's art. Store and platform logos come from Simple Icons (CC0, drawn in the text colour); Nintendo, Xbox and Amazon have no icon there and get a generic one. Steam's own logo, name and artwork are never used as Patina's.
+Why: owner's choice. The tokens keep it to one file, so the palette can change again without touching components.

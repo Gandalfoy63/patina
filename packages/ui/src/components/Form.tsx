@@ -13,7 +13,7 @@ export function Input({ className, ...rest }: InputProps) {
   return <input className={cx(FIELD_CLASSES, "w-full", className)} {...rest} />;
 }
 
-export type SelectOption = { value: string; label: string };
+export type SelectOption = { value: string; label: string; icon?: ReactNode };
 
 type SelectProps = {
   options: SelectOption[];
@@ -109,7 +109,10 @@ export function Select({
         )}
         {...aria}
       >
-        <span className="truncate">{selected?.label}</span>
+        <span className="inline-flex min-w-0 items-center gap-2">
+          {selected?.icon}
+          <span className="truncate">{selected?.label}</span>
+        </span>
         <ChevronDown aria-hidden size={16} className="shrink-0 text-fg-subtle" />
       </button>
       {isOpen && (
@@ -149,6 +152,7 @@ export function Select({
                 size={14}
                 className={option.value === value ? "text-accent" : "invisible"}
               />
+              {option.icon}
               {option.label}
             </div>
           ))}

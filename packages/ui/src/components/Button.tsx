@@ -17,7 +17,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed",
+  /** Play, Install and Download only. */
+  primary: "bg-play text-on-play hover:bg-play-hover active:bg-play-pressed",
   secondary: "bg-surface-raised text-fg hover:bg-surface-hover border border-border",
   ghost: "text-fg-muted hover:bg-surface-hover hover:text-fg",
   danger: "bg-surface-raised text-danger hover:bg-surface-hover border border-border",
