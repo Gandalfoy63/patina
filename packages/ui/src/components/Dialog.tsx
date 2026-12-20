@@ -10,8 +10,11 @@ type DialogProps = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  className?: string;
+  /** `lg` for dialogs that show lists or plans. */
+  size?: "md" | "lg";
 };
+
+const SIZE_CLASSES = { md: "max-w-lg", lg: "max-w-3xl" } as const;
 
 /**
  * A modal dialog on the native <dialog> element: Escape closes it, focus is
@@ -24,7 +27,7 @@ export function Dialog({
   onClose,
   children,
   footer,
-  className,
+  size = "md",
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -44,8 +47,8 @@ export function Dialog({
         onClose();
       }}
       className={cx(
-        "m-auto w-full max-w-lg rounded-lg border border-border bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-scrim",
-        className,
+        "m-auto w-full rounded-lg border border-border bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-scrim",
+        SIZE_CLASSES[size],
       )}
     >
       {isOpen && (

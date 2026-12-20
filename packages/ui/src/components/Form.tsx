@@ -223,3 +223,32 @@ export function Switch({ label, description, checked, disabled, onChange }: Swit
     </div>
   );
 }
+
+type CheckboxProps = {
+  label: ReactNode;
+  description?: ReactNode;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void;
+};
+
+/** A native checkbox: Space toggles it, and a controller's A button clicks it. */
+export function Checkbox({ label, description, checked, disabled, onChange }: CheckboxProps) {
+  const id = useId();
+  return (
+    <div className="flex items-start gap-3">
+      <input
+        id={id}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className="mt-0.5 size-4 shrink-0 rounded-sm accent-accent outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised"
+      />
+      <label htmlFor={id} className="min-w-0 flex-1">
+        <span className="block text-fg">{label}</span>
+        {description && <span className="block text-fg-subtle text-sm">{description}</span>}
+      </label>
+    </div>
+  );
+}

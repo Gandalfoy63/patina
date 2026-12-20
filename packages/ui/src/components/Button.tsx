@@ -46,15 +46,16 @@ export const buttonClasses = (
   cx(
     "inline-flex select-none items-center justify-center rounded-md font-semibold whitespace-nowrap",
     "transition-colors duration-(--duration-fast) ease-standard",
-    "disabled:pointer-events-none disabled:opacity-50",
+    "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],
     shape === "square" ? SQUARE_CLASSES[size] : PADDING_CLASSES[size],
   );
 
 /**
- * A button. While `isLoading`, it is disabled, so a double click never runs
- * an action twice.
+ * A button. While `isLoading` it ignores clicks, so a double click never runs
+ * an action twice, but it keeps focus: a disabled element would drop it, and
+ * keyboard and controller users would lose their place.
  */
 export function Button({
   variant = "secondary",
@@ -66,15 +67,25 @@ export function Button({
   className,
   children,
   type = "button",
+  onClick,
   ...rest
 }: ButtonProps) {
   const iconSize = ICON_SIZE[size];
   return (
     <button
       type={type}
-      disabled={disabled || isLoading}
+      disabled={disabled}
+      aria-disabled={isLoading || undefined}
       aria-busy={isLoading || undefined}
       className={cx(buttonClasses(variant, size, shape), className)}
+      onClick={(event) => {
+        if (isLoading) {
+          // Also stops a submit button from submitting its form again.
+          event.preventDefault();
+          return;
+        }
+        onClick?.(event);
+      }}
       {...rest}
     >
       {isLoading ? (

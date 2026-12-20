@@ -4,7 +4,7 @@
 //! Game folders that already have a `.patina` manifest are left to
 //! [`crate::library_folder`].
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
 use patina_core::game::{GameMetadata, Store};
@@ -67,14 +67,112 @@ impl LibrarySource for RomFolderSource {
     }
 }
 
+/// The source id of a ROM: its path inside the library folder. A ROM that
+/// moves gets a new one, so whoever moves it must update the source too.
+pub fn rom_external_id(root: &Path, path: &Path) -> String {
+    let relative = path
+        .strip_prefix(root)
+        .unwrap_or(path)
+        .to_string_lossy()
+        .replace('\\', "/");
+    format!("rom:{relative}")
+}
+
+/// Every file that belongs to the game whose main file is `main`, all in its
+/// folder: listed tracks and discs, the other discs of a set, Switch updates
+/// and DLC, and files with the same name such as saves.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct GameFiles {
+    pub files: Vec<PathBuf>,
+    /// A playlist points outside the game's folder: moving it would break it.
+    pub has_outside_references: bool,
+}
+
+pub fn game_files(main: &Path) -> GameFiles {
+    let Some(folder) = main.parent() else {
+        return GameFiles::default();
+    };
+    let siblings: Vec<PathBuf> = std::fs::read_dir(folder)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|entry| entry.path())
+                .filter(|path| path.is_file())
+                .collect()
+        })
+        .unwrap_or_default();
+    let stem = |path: &Path| {
+        path.file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+            .unwrap_or_default()
+    };
+
+    let mut files: BTreeSet<PathBuf> = BTreeSet::from([main.to_path_buf()]);
+    if let Some(base) = strip_disc_number(&stem(main)) {
+        files.extend(
+            siblings
+                .iter()
+                .filter(|path| strip_disc_number(&stem(path)).as_deref() == Some(base.as_str()))
+                .cloned(),
+        );
+    }
+    if let Some(title_id) = switch_title_id(main) {
+        let base = switch_base_id(&title_id).unwrap_or(title_id);
+        files.extend(
+            siblings
+                .iter()
+                .filter(|path| {
+                    switch_title_id(path)
+                        .is_some_and(|id| switch_base_id(&id).unwrap_or(id) == base)
+                })
+                .cloned(),
+        );
+    }
+
+    let mut has_outside_references = false;
+    // Two rounds: an m3u lists cue files, which list tracks.
+    for _ in 0..2 {
+        let stems: HashSet<String> = files.iter().map(|path| stem(path)).collect();
+        files.extend(
+            siblings
+                .iter()
+                .filter(|path| stems.contains(&stem(path)))
+                .cloned(),
+        );
+        let playlists: Vec<PathBuf> = files
+            .iter()
+            .filter(|path| {
+                extension_of(path)
+                    .is_some_and(|extension| PLAYLIST_FORMATS.contains(&extension.as_str()))
+            })
+            .cloned()
+            .collect();
+        for playlist in playlists {
+            let extension = extension_of(&playlist).unwrap_or_default();
+            let Ok(text) = std::fs::read_to_string(&playlist) else {
+                continue;
+            };
+            for name in playlist_entries(&extension, &text) {
+                let part = folder.join(&name);
+                let stays_inside = Path::new(&name)
+                    .components()
+                    .all(|component| matches!(component, std::path::Component::Normal(_)));
+                if !stays_inside {
+                    has_outside_references = true;
+                } else if part.is_file() {
+                    files.insert(part);
+                }
+            }
+        }
+    }
+    GameFiles {
+        files: files.into_iter().collect(),
+        has_outside_references,
+    }
+}
+
 impl RomFolderSource {
     fn to_game(&self, candidate: Candidate) -> ImportedGame {
-        let relative = candidate
-            .path
-            .strip_prefix(&self.root)
-            .unwrap_or(&candidate.path)
-            .to_string_lossy()
-            .replace('\\', "/");
         let file_name = candidate
             .path
             .file_stem()
@@ -82,8 +180,7 @@ impl RomFolderSource {
             .unwrap_or_default();
         ImportedGame {
             store: Store::Manual,
-            // Stable while the file stays where it is.
-            external_id: format!("rom:{relative}"),
+            external_id: rom_external_id(&self.root, &candidate.path),
             title: clean_title(&file_name),
             platform: candidate.platform,
             is_installed: true,
@@ -475,6 +572,85 @@ mod tests {
         assert_eq!(
             switch_base_id("0100ABCD12340000").as_deref(),
             Some("0100ABCD12340000")
+        );
+    }
+
+    fn names(files: &GameFiles) -> Vec<String> {
+        files
+            .files
+            .iter()
+            .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn a_cue_game_takes_its_tracks_and_save() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        write(
+            root,
+            "Game.cue",
+            b"FILE \"Game (Track 1).bin\" BINARY\nFILE \"Game (Track 2).bin\" BINARY\n",
+        );
+        write(root, "Game (Track 1).bin", b"1");
+        write(root, "Game (Track 2).bin", b"2");
+        write(root, "Game.srm", b"save");
+        write(root, "Other.iso", b"other");
+        let files = game_files(&root.join("Game.cue"));
+        assert_eq!(
+            names(&files),
+            [
+                "Game (Track 1).bin",
+                "Game (Track 2).bin",
+                "Game.cue",
+                "Game.srm"
+            ]
+        );
+        assert!(!files.has_outside_references);
+    }
+
+    #[test]
+    fn a_disc_set_moves_together() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        write(root, "Saga (Disc 1) (USA).chd", b"1");
+        write(root, "Saga (Disc 2) (USA).chd", b"2");
+        write(root, "Saga (Disc 1) (Europe).chd", b"e");
+        let files = game_files(&root.join("Saga (Disc 1) (USA).chd"));
+        assert_eq!(
+            names(&files),
+            ["Saga (Disc 1) (USA).chd", "Saga (Disc 2) (USA).chd"]
+        );
+    }
+
+    #[test]
+    fn switch_updates_and_dlc_follow_the_base_game() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        write(root, "Game [0100ABCD12340000][v0].nsp", b"base");
+        write(root, "Game [0100ABCD12340800][v65536].nsp", b"update");
+        write(root, "Game DLC [0100ABCD12341001][v0].nsp", b"dlc");
+        write(root, "Other [0100FFFF00000000][v0].nsp", b"other");
+        let files = game_files(&root.join("Game [0100ABCD12340000][v0].nsp"));
+        assert_eq!(files.files.len(), 3);
+        assert!(!names(&files).iter().any(|name| name.starts_with("Other")));
+    }
+
+    #[test]
+    fn a_playlist_pointing_outside_its_folder_is_flagged() {
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path();
+        write(root, "games/Game.m3u", b"../discs/Game (Disc 1).cue\n");
+        let files = game_files(&root.join("games/Game.m3u"));
+        assert!(files.has_outside_references);
+    }
+
+    #[test]
+    fn external_ids_use_forward_slashes_inside_the_root() {
+        let root = Path::new("/library");
+        assert_eq!(
+            rom_external_id(root, Path::new("/library/ps2/iso/Game/Game.iso")),
+            "rom:ps2/iso/Game/Game.iso"
         );
     }
 }

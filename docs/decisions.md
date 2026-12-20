@@ -64,3 +64,13 @@ Why: one embedded file with no service to run, transactional imports, and one qu
 Context: the owner asked for the look and feel of Steam, its search, and an ambient background. This replaces the verdigris style above.
 Choice: navy surfaces, a sky-blue accent, green Play buttons, Steam-style search with capsule art, Steam's library layout with a game list, a game page action bar, and a blurred backdrop of the current game's art. Store and platform logos come from Simple Icons (CC0, drawn in the text colour); Nintendo, Xbox and Amazon have no icon there and get a generic one. Steam's own logo, name and artwork are never used as Patina's.
 Why: owner's choice. The tokens keep it to one file, so the palette can change again without touching components.
+
+## 2026-12-20: Emulators and system files
+
+Choice: Switch through Eden (default) or Ryubing, PS2 through PCSX2, each downloaded from its official release API into a folder Patina owns, with data kept apart from any copy the user installed. Citron is listed but cannot be installed, because its official downloads were taken down. Keys, firmware and BIOS are only ever imported from a file the user picks, or later from their Depot; Patina never fetches them from anywhere else.
+Why: the on-disk layout under `emulators/` is expensive to change once people have saves there, and the system file rule is a legal line.
+
+## 2026-12-20: API keys live in the system keyring
+
+Choice: SteamGridDB and IGDB keys are stored with the `keyring` crate in the OS keyring, not in SQLite. When no keyring is available, keys cannot be saved and the features that need them stay off.
+Why: the database is copied in backups and bug reports; a keyring is the platform's place for secrets.

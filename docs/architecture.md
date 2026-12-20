@@ -9,11 +9,11 @@ Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player'
 | `crates/core` | Shared types: Depot API error body, platform table, store and game model, `.patina/game.json` manifest | Started |
 | `crates/launcher` | Tauri backend: library database, import, launching and play sessions, Proton and Wine, tray, shortcuts; later downloads and the Depot client | Started |
 | `crates/provider` | Patina Depot (binary `patina-depot`): Axum server, scanner, build detection, requests, admin API | Started |
-| `crates/importers` | One module per store or source behind `LibrarySource`: Steam and library folders so far | Started |
+| `crates/importers` | One module per store or source behind `LibrarySource`: Steam, library folders and ROM folders; console detection from file headers; DAT parsing and hashing | Started |
 | `crates/search` | Local in-memory Tantivy index, typo tolerant | Started |
-| `crates/metadata` | IGDB, SteamGridDB, Steam store, ScreenScraper clients and disk cache | Milestone 2 |
-| `crates/emulators` | Emulator registry: install, update, configure, launch | Milestone 2 |
-| `crates/input` | Controller detection, emulator mappings, remapping | Milestone 2 |
+| `crates/metadata` | Steam store, IGDB, SteamGridDB and libretro thumbnail clients | Started |
+| `crates/emulators` | Emulator registry, installs from official releases, system files, PCSX2 configuration, launch commands | Started |
+| `crates/input` | Controller remapping and per-game profiles (the quit combo lives in the launcher for now) | Milestone 5 |
 | `crates/recommend` | Play tracking and recommendation scoring | Milestone 3 |
 | `crates/social` | Depot social: profiles, friends, feed, chat, groups, recaps | Milestone 8 |
 | `crates/discord-bot` | Discord bot and slash commands | Milestone 10 |
@@ -72,6 +72,11 @@ The `.patina` folder holds everything needed to show and launch the game, so a m
 - **Artwork**: copied into `games/<id>/.patina/` in the data folder, from Steam's local cache first, then from Steam's CDN in the background. The webview reads it through the asset protocol, scoped to the data folder and the library folders.
 - **Launching**: Patina starts executables itself and waits for them. Store games open through their client (`steam://`); Patina then watches for a process running from the install folder. Sessions shorter than 30 seconds are not recorded. Windows executables on Linux run through the chosen Proton build or Wine, one prefix per game under `prefixes/<id>`.
 - **Proton-GE**: downloaded from its GitHub releases, checked against the published SHA-512, and unpacked only after every entry and link in the archive is verified to stay inside the target folder.
+- **ROMs**: library folders are also scanned for loose ROMs and disc images. The platform comes from the file header (Nintendo magics, ISO 9660 system areas, Sega headers), then from folder names. Cue, gdi and m3u files hide the tracks they list; multi-disc games and Switch updates collapse into one game. With a DAT imported, a background pass hashes each ROM once (cached by path, size and date) and marks exact SHA-1 matches as verified. Switch dumps are never hashed.
+- **ROM reorganization**: ROMs outside the layout are shown as a plan (from, to, size) and moved or copied only after confirmation. Applying recomputes the plan rather than trusting paths from the UI, moves each game's files together (tracks, other discs, Switch updates, same-name saves), puts a game back if one of its files fails, never overwrites, and writes an undo log to `reorganize/` in the data folder. Source folders are left in place; undo removes only the empty folders the move created.
+- **Emulators**: installed from the official release API of each project into `emulators/<id>/app`, with their data beside it in `emulators/<id>/data` (or Eden's portable `user` folder), so a copy the user installed keeps its own settings. Downloads are checked against the published SHA-256 when there is one; archives are unpacked with the same path checks as Proton-GE. A ROM starts in the game's own emulator choice, else the platform's, and is refused early with `system_files_missing` when a managed copy lacks keys, firmware or BIOS. Holding Select and Start for a second quits the newest emulated game.
+- **Metadata**: after each scan, one background pass at a time fills empty fields only: Steam store details for Steam games (cached for a month), IGDB for others, SteamGridDB art, and libretro box art for verified ROMs. Each game is asked about at most once a month, with a pause between games.
+- **API keys**: SteamGridDB and IGDB keys are kept in the system keyring (Secret Service, Windows Credential Manager) under the service `app.patina.launcher`, never in the database or logs. The UI can only set, replace or remove them.
 - **Shortcuts and links**: desktop and menu shortcuts open `patina://launch/<id>`, so playtime is tracked. Release builds register the link handler and the start-with-OS entry; debug builds never touch either.
 - **Events**: the backend emits `library-changed` after imports and `session` when a game starts or stops; the UI refreshes its cached queries from them.
 
