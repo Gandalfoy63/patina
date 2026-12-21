@@ -4,6 +4,7 @@
 //! so both sides serialize the same shape. See `docs/provider-api.md`.
 //! TypeScript types are generated with `cargo test -p patina-core`.
 
+pub mod acquisition;
 pub mod api;
 pub mod events;
 pub mod game;

@@ -195,6 +195,9 @@ pub struct AdminRequest {
     pub progress: Option<f32>,
     pub game_id: Option<String>,
     pub decline_reason: Option<String>,
+    /// Why an automatic search or download is stuck, for the owner.
+    #[serde(default)]
+    pub acquisition_note: Option<crate::acquisition::AcquisitionNote>,
     pub followers: Vec<RequestFollower>,
     pub events: Vec<RequestEvent>,
     #[ts(type = "number")]

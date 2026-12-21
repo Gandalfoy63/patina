@@ -567,6 +567,11 @@ pub enum AlertKind {
     BackupFailed,
     /// An item in the import inbox could not be imported; the subject is its name.
     ImportFailed,
+    /// A search source (Prowlarr or a Torznab feed) did not answer; the
+    /// subject is its host name.
+    SearchUnavailable,
+    /// The download client (qBittorrent) did not answer or refused the login.
+    DownloaderUnavailable,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

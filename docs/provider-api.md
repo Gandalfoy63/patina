@@ -95,6 +95,14 @@ Owner endpoints, under `/admin`:
 | `POST /requests/{id}/approve` | | `204`. `409` unless the request is `requested` |
 | `POST /requests/{id}/decline` | `DeclineRequest` | `204`. The optional reason (300 characters) is shown to followers. `409` for a closed request |
 | `POST /requests/{id}/fulfil` | `FulfilRequest` | `204`. A game request names the game (a build id or game id); every follower who does not see every game is given it. A system file request needs none. `409` for a closed request |
+| `GET /acquisition` | | `AcquisitionStatus`: whether searching and downloading is set up, each search source (Prowlarr or Torznab, by host name, never its address or key) and qBittorrent, with whether they answered last time |
+| `GET /requests/{id}/releases` | | `ReleaseCandidate[]` from the last search, accepted first by score: title, source, size, seeders, date, score, `ReleaseRejection[]` and whether it was sent to qBittorrent |
+| `POST /requests/{id}/search` | | `202`. Searches now. An approved game request starts searching; `409` for other statuses or when acquisition is not set up |
+| `POST /requests/{id}/grab` | `GrabRelease` | `202`. Sends the owner's pick to qBittorrent, rejected or not. `409` when the request is not `searching`, when the Depot restarted since the search (search again), or when qBittorrent refuses it |
+
+### Searching and downloading
+
+With a search source (Prowlarr, or Torznab feeds optionally behind FlareSolverr), qBittorrent and an import folder configured, approving a game request moves it to `searching`. Every source is searched in the PC (4000) or console (1000) category; each release is read and rejected when it is another game (sequel, subtitle, remaster), another platform, an update, DLC, trainer, crack, soundtrack, video, pack, another operating system, only in other languages, suspicious, of an impossible size, without seeders or blocked. The best accepted release (seeders, trusted groups, included DLC, newest version) goes to qBittorrent in the Depot's category, tagged `patina-request-<id>`: `found`, then `downloading` with `progress`. A failed or vanished torrent blocks that release and searches again. With nothing accepted, the request stays `searching` with the `no_match` note and is searched again every 6 hours. A finished download is hard-linked into the import inbox (copied across disks; seeding files are never moved) and imported with the request's title and platform: `importing`, with the `waiting_for_review` note until the game is ready, then `ready`. A failed import stays in the inbox with the `import_failed` note. `AdminRequest.acquisition_note` carries these notes. Download links are kept in memory only, as they can carry keys. System file requests are never searched. Unreachable sources and qBittorrent raise `search_unavailable` and `downloader_unavailable` alerts.
 
 ## Admin endpoints (owner session)
 
@@ -128,7 +136,7 @@ Under `/api/v1/admin`.
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
 | `DELETE /setup-reports/{id}` | | `204`; dismissed |
-| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work (including requests to approve), library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, with the path or inbox name concerned) and the backup schedule (`BackupStatus`) |
+| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work (including requests to approve), library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, `search_unavailable`, `downloader_unavailable`, with the path, inbox name or host concerned) and the backup schedule (`BackupStatus`) |
 
 ## Library
 

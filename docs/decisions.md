@@ -101,3 +101,15 @@ Choice:
 - **One request per thing**: people asking for the same game (same catalog key, or same title and platform) or the same system file follow one request. The second person sees **Notify me** in place of **Request game**. Followers see how many people follow, never who; the owner sees everyone and their notes.
 - **Fulfilling grants access**: when the owner marks a game request ready with the game that answers it, every follower is given that game, so nobody has to change access by hand.
 Why: the owner answers each wish once, and a request the owner fulfilled should end with the game in the person's library.
+
+## 2026-12-21: Depot acquisition (Prowlarr, Torznab, qBittorrent)
+
+Context: milestone 5 lets the Depot search for and download an approved game request on its own. The spec named Questarr; the owner chose a Sonarr-style design instead.
+Choice (owner's):
+- **Search**: Prowlarr's search API when it is configured. Without Prowlarr, any number of Torznab feeds (Jackett or an indexer's own), optionally fetched through FlareSolverr for sites behind a challenge page. Both can be used together.
+- **Download**: qBittorrent's WebUI API, with an API key (qBittorrent 5.2 and later) or a username and password. Torrents go in their own category and are tagged with the request, so the Depot finds them again after a restart.
+- **Filters**: strict defaults read every release name. Wrong platform, a different game (sequel, subtitle, remaster), update-only and DLC-only packs, trainers, crack-only fixes, soundtracks, video, ROM sets, other operating systems, foreign-only languages, suspicious names and impossible sizes are rejected; the rest are scored (seeders, trusted release groups, included DLC, newest version). When nothing passes, the owner sees every candidate with its reasons and can pick one.
+- **Approval**: nothing is searched or downloaded before the owner approves the request. System file requests (keys, firmware, BIOS) are never searched: Patina never fetches those from third parties.
+- **Import**: a finished download is hard-linked into the import inbox (copied across disks), so seeding files are never moved or deleted, then imported like an upload. The request is fulfilled when the game is ready.
+- **Credentials** come from the environment or Docker secrets (`*_FILE`), never the database, and never reach a client.
+Why: Prowlarr and qBittorrent are what *arr users already run; Torznab keeps setups without Prowlarr working.
