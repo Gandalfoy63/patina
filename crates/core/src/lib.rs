@@ -21,6 +21,7 @@ pub mod manifest;
 pub mod netplay;
 pub mod platform;
 pub mod progress;
+pub mod recap;
 pub mod requests;
 pub mod saves;
 pub mod screenshots;

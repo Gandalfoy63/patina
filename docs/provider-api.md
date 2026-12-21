@@ -251,6 +251,15 @@ A goal, a window of up to 90 days and a result board. Types are in `crates/core/
 
 Live event: `challenges_changed` to the group's members, or to everyone for a Depot-wide challenge.
 
+## Recaps
+
+Yearly recaps, types in `crates/core/src/recap.rs`. A year is open from 1 December of that year (UTC) and after; earlier years and years before 2020 answer `422`. Years run in UTC.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/recap?year=` | | `PersonalRecap`: the friend the viewer played with longest in played-together entries (only when that friend's played-together section is visible to the viewer and neither hides the game), and the year's unlock fewest people on the Depot have, among games at least two people reported progress for |
+| `GET /social/depot-recap?year=` | | `DepotRecap`: total minutes and players, the five most played games and most active people, the five games most played together, new games added and requests fulfilled. Only people whose stats section is set to `community` count, by name or in totals; a played-together entry counts only when everyone in it does; hidden games never count |
+
 ## Public profile pages
 
 A read-only web page of a person's profile, off by default, shared by a secret link (owner's choice in `docs/decisions.md`). Types are in `crates/core/src/social.rs`. The link holds 64 hex digits (256 random bits); the Depot stores only their SHA-256, so the launcher shows the link once. The page is served at the Depot's root, not under `/api/v1`, and is the one route a visitor reaches without a client key; the access-mode check still applies, so it opens from outside the home network only on a public Depot.
