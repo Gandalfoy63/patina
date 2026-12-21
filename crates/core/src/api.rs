@@ -378,6 +378,47 @@ pub struct Dashboard {
     pub game_count: u32,
     #[ts(type = "number")]
     pub library_bytes: i64,
+    /// Problems that need the owner, newest first. They clear themselves
+    /// once fixed.
+    pub alerts: Vec<HealthAlert>,
+    pub backup: BackupStatus,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AlertKind {
+    /// A disk holding games or the Depot's data is almost full.
+    DiskLow,
+    /// A storage path cannot be read.
+    StorageUnavailable,
+    /// The last library scan could not read some files or folders.
+    ScanFailed,
+    /// The last scheduled backup failed.
+    BackupFailed,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct HealthAlert {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub kind: AlertKind,
+    /// What the alert is about, such as a storage path; empty when general.
+    pub subject: String,
+    #[ts(type = "number")]
+    pub raised_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct BackupStatus {
+    /// False when no backup folder is configured.
+    pub is_enabled: bool,
+    #[ts(type = "number | null")]
+    pub last_backup_at: Option<i64>,
+    pub interval_hours: u32,
+    pub keep: u32,
 }
 
 #[cfg(test)]

@@ -85,7 +85,7 @@ Under `/api/v1/admin`.
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
 | `DELETE /setup-reports/{id}` | | `204`; dismissed |
-| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work, library status |
+| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work, library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, with the path concerned) and the backup schedule (`BackupStatus`) |
 
 ## Library
 
