@@ -12,4 +12,5 @@ pub mod game;
 pub mod manifest;
 pub mod platform;
 pub mod requests;
+pub mod saves;
 pub mod system;

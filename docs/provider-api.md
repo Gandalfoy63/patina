@@ -76,6 +76,18 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
 
+## Saves
+
+Each person's launchers keep save snapshots on the Depot, so saves follow them between computers. A key sees only its own person's snapshots, for any game, hosted or not. A snapshot is a zip made by `patina-saves`: every save file under its portable path (`<winAppData>/Game/save.dat`) and a `patina-save.json` index. The Depot checks the size, the SHA-256 and the index, and never extracts it.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /saves?game_key=` | | `SaveSnapshot[]`, newest save first. `game_key` is the game across stores and computers: the platform folder, a colon, then the title's lowercase words (`pc:hollow knight`) |
+| `POST /saves?game_key=&saved_at=&device_name=&playtime_minutes=&file_count=` | the archive, with `x-patina-sha256` | `201` and the `SaveSnapshot`; `200` with the stored one when the same archive was already sent. `422` for a wrong checksum, an archive that is not a snapshot, invalid details, or more than 1 GB. The 20 newest snapshots per person and game are kept |
+| `GET /saves/{id}/file` | | The archive, with `x-patina-sha256`. `404` for another person's snapshot |
+
+Uploads and downloads share the download rate limit. Archives live in `<data>/saves/<user id>/`, removed with the person.
+
 ## Requests
 
 People ask the owner for a game or a system file. Everyone asking for the same thing follows one request: the same kind and platform, and the same catalog key (`steam:620`) or the same title ignoring case and spacing. A follower sees how many people follow, never who. A status timeline records each step: `requested`, `approved`, `ready` for a request the owner fulfils by hand; `searching`, `found`, `downloading` and `importing` come between `approved` and `ready` when the Depot fetches the game itself. `declined` and `cancelled` close a request. Fulfilling a game request gives every follower access to the game. A person follows at most 25 open requests.

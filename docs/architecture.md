@@ -11,6 +11,7 @@ Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player'
 | `crates/provider` | Patina Depot (binary `patina-depot`): Axum server, scanner, build detection, requests, admin API | Started |
 | `crates/importers` | One module per store or source behind `LibrarySource`: Steam, GOG, Epic, itch.io, library folders and ROM folders; console detection from file headers; DAT parsing and hashing | Started |
 | `crates/search` | Local in-memory Tantivy index, typo tolerant | Started |
+| `crates/saves` | Ludusavi manifest reader, save file resolution on Windows, Linux and inside Wine or Proton prefixes, snapshot archives | Started |
 | `crates/metadata` | Steam store, IGDB, SteamGridDB and libretro thumbnail clients | Started |
 | `crates/emulators` | Emulator registry, installs from official releases, system files, PCSX2 configuration, launch commands | Started |
 | `crates/input` | Controller remapping and per-game profiles (the quit combo lives in the launcher for now) | Milestone 5 |

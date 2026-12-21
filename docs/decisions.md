@@ -113,3 +113,14 @@ Choice (owner's):
 - **Import**: a finished download is hard-linked into the import inbox (copied across disks), so seeding files are never moved or deleted, then imported like an upload. The request is fulfilled when the game is ready.
 - **Credentials** come from the environment or Docker secrets (`*_FILE`), never the database, and never reach a client.
 Why: Prowlarr and qBittorrent are what *arr users already run; Torznab keeps setups without Prowlarr working.
+
+## 2026-12-21: Save sync
+
+Context: milestone 6 backs up and syncs PC saves (Ludusavi's manifest) to the Depot or a local folder. Decided without asking: the endpoints are additive and the snapshot format is versioned.
+Choice:
+- **Snapshots, not file sync**: after a session the launcher zips the game's save files under portable paths (`<winAppData>/...`, `<base>/...`) and keeps the 10 newest locally; with a Depot, each snapshot is uploaded too, and the Depot keeps the 20 newest per person and game. Portable paths let a snapshot from Windows restore into a Proton or Wine prefix and back.
+- **Newest wins** (spec): before a launch, a Depot snapshot whose saves are newer than the files here is restored automatically; the files it replaces are snapshotted first, so nothing is lost and the game page can restore either.
+- **Saves only**: rules tagged only as configuration are left out, as they often hold one computer's display and controls. Registry saves are not handled.
+- **Identity**: snapshots are per Depot person, keyed by platform and the title's lowercase words, so a GOG copy and a Steam copy of a game share their saves.
+Why: whole-folder snapshots are simple to verify and restore, and keeping the replaced files makes the automatic rule safe.
+
