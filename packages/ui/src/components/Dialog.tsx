@@ -14,7 +14,7 @@ type DialogProps = {
   size?: "md" | "lg";
 };
 
-/** Mark the element to focus on open with `data-autofocus`; else the first field. */
+/** Mark the element to focus on open with `data-autofocus`; else, or while it is disabled, the first field. */
 const FIRST_FIELD = "input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
 const SIZE_CLASSES = { md: "max-w-lg", lg: "max-w-3xl" } as const;
@@ -46,7 +46,7 @@ export function Dialog({
       // React's autoFocus runs before showModal, which then moves focus to the
       // first button (the close button). Focus the intended field instead.
       const target =
-        dialog.querySelector<HTMLElement>("[data-autofocus]") ??
+        dialog.querySelector<HTMLElement>("[data-autofocus]:not([disabled])") ??
         dialog.querySelector<HTMLElement>(FIRST_FIELD);
       target?.focus();
     }
