@@ -235,6 +235,22 @@ Launchers report progress for leaderboards, challenges and recaps. Types are in 
 
 `metric` is `playtime` (minutes from the play sessions the Depot saw), `achievements` (unlocks) or `retro_points`; `period` is `week` (7 days), `month` (30 days) or `all`. Entries are best first, 50 at most, and equal values share a rank. A person appears only when their stats visibility allows the viewer, and their hidden games never count.
 
+## Challenges
+
+A goal, a window of up to 90 days and a result board. Types are in `crates/core/src/challenges.rs`. Goals (`ChallengeGoal`, tagged by `kind`): `beat_game` (beaten inside the window, earliest first), `most_playtime` (minutes the Depot saw inside the window, one game or any, most first) and `unlock_achievement` (a store-tracked achievement unlocked inside the window, earliest first). Results come from reported progress and play sessions on every read; a person appears only when their stats visibility allows the viewer, and hidden games never count. A group or the Depot has 20 open challenges at most; ended ones stay listed 14 days. Fastest time is not offered: no emulator or RetroAchievements data Patina reads gives run times.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/challenges` | | `Challenge[]` of the Depot and this person's groups, ending soonest first |
+| `POST /social/groups/{id}/challenges` | `NewChallenge` (`title` of one line up to 100 characters, `goal`, `starts_at` no more than a day ago, `ends_at` in the future) | `201`. Moderators. `422` for an invalid goal or window, `409` past 20 open challenges |
+| `DELETE /social/challenges/{id}` | | `204`. A group challenge's creator or a moderator; `403` for the owner's Depot-wide ones |
+| `GET /admin/challenges` | | `DepotChallenge[]`: the owner's Depot-wide challenges, without results |
+| `GET /admin/challenges/games` | | `PresenceGame[]`: ready Depot games keyed as launchers name them, for goals |
+| `POST /admin/challenges` | `NewChallenge` | `201` |
+| `DELETE /admin/challenges/{id}` | | `204` |
+
+Live event: `challenges_changed` to the group's members, or to everyone for a Depot-wide challenge.
+
 ## Game invites
 
 A person invites up to 8 friends to a game, optionally with where they host netplay. The Depot only passes the invite: the game goes straight between the two computers, on their network or a VPN. Types are in `crates/core/src/netplay.rs`. An invite waits 30 minutes.

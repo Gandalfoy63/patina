@@ -323,9 +323,39 @@ impl Platform {
     }
 }
 
+/// Copies of the same game from different stores share this key, and
+/// launchers and the Depot name a game by it: `pc:hades ii early access`.
+///
+/// Case, punctuation, trademark signs and spacing are ignored:
+/// `"DOOM™ Eternal"` and `"Doom Eternal"` on PC are one game.
+pub fn merge_key(title: &str, platform: Platform) -> String {
+    let words: Vec<String> = title
+        .split(|character: char| !character.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    format!("{}:{}", platform.info().folder, words.join(" "))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn merge_key_ignores_case_punctuation_and_trademarks() {
+        assert_eq!(
+            merge_key("DOOM™ Eternal", Platform::Pc),
+            merge_key("Doom  Eternal", Platform::Pc)
+        );
+        assert_eq!(
+            merge_key("Hades II: Early Access", Platform::Pc),
+            "pc:hades ii early access"
+        );
+        assert_ne!(
+            merge_key("Tetris", Platform::Gb),
+            merge_key("Tetris", Platform::Nes)
+        );
+    }
 
     #[test]
     fn every_platform_has_exactly_one_row() {

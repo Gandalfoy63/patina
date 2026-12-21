@@ -63,6 +63,8 @@ pub enum LiveEvent {
         event_id: i64,
         is_starting: bool,
     },
+    /// A challenge this person can see was set or removed.
+    ChallengesChanged,
     /// Someone invited this person to a group.
     GroupInviteReceived {
         #[ts(type = "number")]

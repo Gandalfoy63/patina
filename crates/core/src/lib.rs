@@ -6,6 +6,7 @@
 
 pub mod acquisition;
 pub mod api;
+pub mod challenges;
 pub mod chat;
 pub mod chunks;
 pub mod compat;
