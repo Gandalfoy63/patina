@@ -109,6 +109,9 @@ pub enum ImportError {
     },
     #[error("could not parse {path}: {message}")]
     Parse { path: PathBuf, message: String },
+    /// A library source plugin failed; the message is the plugin's.
+    #[error("{0}")]
+    Plugin(String),
 }
 
 pub trait LibrarySource {

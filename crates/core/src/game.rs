@@ -20,6 +20,8 @@ pub enum Store {
     /// A folder the user added: ROMs, DRM-free games, the Patina library layout.
     Manual,
     Depot,
+    /// A library source plugin: the external id is `<plugin id>:<its id>`.
+    Plugin,
 }
 
 impl Store {
@@ -36,6 +38,7 @@ impl Store {
             Self::Amazon => "amazon",
             Self::Manual => "manual",
             Self::Depot => "depot",
+            Self::Plugin => "plugin",
         }
     }
 
@@ -44,7 +47,7 @@ impl Store {
     }
 }
 
-pub const ALL_STORES: [Store; 11] = [
+pub const ALL_STORES: [Store; 12] = [
     Store::Steam,
     Store::Gog,
     Store::Epic,
@@ -56,6 +59,7 @@ pub const ALL_STORES: [Store; 11] = [
     Store::Amazon,
     Store::Manual,
     Store::Depot,
+    Store::Plugin,
 ];
 
 /// Descriptive metadata. Every field is optional: sources fill what they know.
