@@ -23,7 +23,8 @@ git config core.hooksPath .githooks   # gitleaks pre-commit hook
 scripts/launch.sh                     # launcher in development mode (hot reload)
 scripts/launch.sh --release           # optimized launcher, rebuilt when the sources changed
 
-PATINA_DEPOT_BIND_ADDR=127.0.0.1:8787 cargo run -p patina-provider   # the Depot
+PATINA_DEPOT_BIND_ADDR=127.0.0.1:8787 PATINA_DEPOT_DATA_DIR=$PWD/target/depot-data \
+  cargo run -p patina-provider                                       # the Depot, https://127.0.0.1:8787
 ```
 
 The Depot reads its configuration from the environment. `.env.example` lists every variable.

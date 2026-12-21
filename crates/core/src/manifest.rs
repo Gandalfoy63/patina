@@ -37,6 +37,99 @@ pub struct GameManifest {
     pub checksums: BTreeMap<String, String>,
     #[serde(default)]
     pub metadata: GameMetadata,
+    /// Steps run once after install, such as redistributable installers.
+    #[serde(default)]
+    pub setup: Option<SetupManifest>,
+}
+
+/// What a game needs before its first launch. Written by the Depot owner,
+/// or submitted by a player from the fallback checklist.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SetupManifest {
+    pub steps: Vec<SetupStep>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum SetupStep {
+    /// Runs a program from the game folder, such as a Visual C++ installer.
+    /// On Linux it runs in the game's Wine or Proton prefix.
+    Run {
+        label: String,
+        /// Relative to the game folder.
+        path: String,
+        #[serde(default)]
+        arguments: Vec<String>,
+    },
+    /// Linux only: winetricks verbs installed in the game's prefix.
+    Winetricks { verbs: Vec<String> },
+    /// Something the player does by hand.
+    Manual { label: String },
+}
+
+const MAX_SETUP_STEPS: usize = 32;
+const MAX_SETUP_TEXT_CHARACTERS: usize = 200;
+
+impl SetupManifest {
+    /// Setup steps come from a Depot or another player: paths stay inside
+    /// the game folder and winetricks verbs are plain names.
+    pub fn validate(&self) -> Result<(), ManifestError> {
+        if self.steps.len() > MAX_SETUP_STEPS {
+            return Err(ManifestError::InvalidSetup("too many steps".to_owned()));
+        }
+        let is_text_ok = |text: &str| {
+            let length = text.trim().chars().count();
+            length > 0 && length <= MAX_SETUP_TEXT_CHARACTERS && !text.chars().any(char::is_control)
+        };
+        for step in &self.steps {
+            match step {
+                SetupStep::Run {
+                    label,
+                    path,
+                    arguments,
+                } => {
+                    if !is_contained_relative_path(path) {
+                        return Err(ManifestError::UnsafePath(path.clone()));
+                    }
+                    if !is_text_ok(label)
+                        || arguments
+                            .iter()
+                            .any(|argument| argument.chars().any(char::is_control))
+                    {
+                        return Err(ManifestError::InvalidSetup(
+                            "a step has an invalid label or argument".to_owned(),
+                        ));
+                    }
+                }
+                SetupStep::Winetricks { verbs } => {
+                    let is_verb = |verb: &String| {
+                        !verb.is_empty()
+                            && verb.len() <= 64
+                            && verb.bytes().all(|byte| {
+                                byte.is_ascii_alphanumeric()
+                                    || matches!(byte, b'_' | b'-' | b'.' | b'=')
+                            })
+                            && !verb.starts_with('-')
+                    };
+                    if verbs.is_empty() || !verbs.iter().all(is_verb) {
+                        return Err(ManifestError::InvalidSetup(
+                            "a winetricks verb is not valid".to_owned(),
+                        ));
+                    }
+                }
+                SetupStep::Manual { label } => {
+                    if !is_text_ok(label) {
+                        return Err(ManifestError::InvalidSetup(
+                            "a step has an invalid label".to_owned(),
+                        ));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -60,6 +153,8 @@ pub enum ManifestError {
     EmptyTitle,
     #[error("the manifest path `{0}` leaves the game folder")]
     UnsafePath(String),
+    #[error("the setup steps are not valid: {0}")]
+    InvalidSetup(String),
 }
 
 impl GameManifest {
@@ -88,6 +183,9 @@ impl GameManifest {
             if !is_contained_relative_path(path) {
                 return Err(ManifestError::UnsafePath(path.clone()));
             }
+        }
+        if let Some(setup) = &self.setup {
+            setup.validate()?;
         }
         Ok(())
     }
@@ -147,6 +245,7 @@ mod tests {
             },
             checksums: BTreeMap::from([("bin/celeste".to_owned(), "blake3:00ff".to_owned())]),
             metadata: GameMetadata::default(),
+            setup: None,
         }
     }
 
@@ -213,5 +312,36 @@ mod tests {
         let mut manifest = sample();
         manifest.title = "  ".to_owned();
         assert_eq!(manifest.validate(), Err(ManifestError::EmptyTitle));
+    }
+
+    #[test]
+    fn setup_steps_stay_inside_the_game_folder() {
+        let run = |path: &str| SetupManifest {
+            steps: vec![SetupStep::Run {
+                label: "Visual C++".to_owned(),
+                path: path.to_owned(),
+                arguments: vec!["/quiet".to_owned()],
+            }],
+        };
+        assert!(
+            run("_CommonRedist/vcredist/2022/VC_redist.x64.exe")
+                .validate()
+                .is_ok()
+        );
+        assert!(run("../../bin/sh").validate().is_err());
+        assert!(run("C:/Windows/system32/cmd.exe").validate().is_err());
+    }
+
+    #[test]
+    fn winetricks_verbs_are_plain_names() {
+        let verbs = |verbs: &[&str]| SetupManifest {
+            steps: vec![SetupStep::Winetricks {
+                verbs: verbs.iter().map(|verb| (*verb).to_owned()).collect(),
+            }],
+        };
+        assert!(verbs(&["vcrun2022", "d3dx9", "win10"]).validate().is_ok());
+        assert!(verbs(&["--force"]).validate().is_err());
+        assert!(verbs(&["vcrun; rm -rf ~"]).validate().is_err());
+        assert!(verbs(&[]).validate().is_err());
     }
 }

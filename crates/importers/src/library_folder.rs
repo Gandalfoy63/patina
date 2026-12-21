@@ -166,6 +166,7 @@ mod tests {
             },
             checksums: Default::default(),
             metadata: Default::default(),
+            setup: None,
         };
         std::fs::write(
             game_dir.join(MANIFEST_DIR).join(MANIFEST_FILE),

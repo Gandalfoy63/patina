@@ -1,14 +1,17 @@
 # Patina Depot API
 
-The contract between the launcher and Patina Depot. Every type here is defined once in `crates/core` (`patina_core::api`). Change this file in the same commit as any API change.
+The contract between the launcher, the admin UI and Patina Depot. Every type here is defined once in `crates/core` (`patina_core::api` and `patina_core::manifest`). Change this file in the same commit as any API change.
 
 ## Conventions
 
 - **Base path**: `/api/v1`.
-- **Transport**: HTTPS only. Plain HTTP is accepted only on loopback during development.
-- **Authentication**: every endpoint requires `Authorization: Bearer <client key>`. A client key is a UUIDv4 created by the Depot owner, per person or device. The Depot stores only its SHA-256 hash. Keys can be revoked.
-- **Authorization**: a key sees only the games and dependencies its owner allowed, checked on every object.
-- **Format**: JSON request and response bodies, `snake_case` field names.
+- **Transport**: HTTPS only. The Depot serves TLS itself, with the owner's certificate or a self-signed one it generates once (`<data>/tls`). A launcher pins a self-signed certificate by the SHA-256 fingerprint from its link. Behind a trusted reverse proxy (`PATINA_DEPOT_TRUSTED_PROXY`) the Depot serves plain HTTP to that proxy alone and reads the client address from the last `X-Forwarded-For` entry.
+- **Access modes**: every request is checked against the client address first. `lan` accepts private, link-local and loopback addresses; `tailscale` accepts 100.64.0.0/10, fd7a:115c:a1e0::/48 and loopback; `public` accepts any address but needs a real certificate or proxy. Others get `403 forbidden`.
+- **Launcher authentication**: `Authorization: Bearer <client key>`. A client key is a canonical, hyphenated UUIDv4 created by the owner, per person and device. The Depot stores only its SHA-256 hash. Keys can be revoked, and a disabled user's keys stop working.
+- **Admin authentication**: the `patina_admin` session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`), set by signing in. Sessions end after 12 hours unused, on sign-out, or when the owner password is reset. Every request other than `GET`, `HEAD` and `OPTIONS` sends the session's CSRF token in `X-CSRF-Token`.
+- **Authorization**: a key sees only games that are `ready`, present, fully hashed, and allowed for its user (all games, or a chosen list). Anything else is `404 not_found`, exactly like a game that does not exist.
+- **Rate limits**: wrong owner passwords lock sign-in for an address for 15 minutes after 10 failures. Unknown client keys lock an address after 10 failures in 15 minutes for 15 minutes on a public Depot, and after 30 failures for 1 minute otherwise. File requests are limited per key to 120 a minute on a public Depot and 1200 otherwise.
+- **Format**: JSON bodies up to 64 KiB, `snake_case` field names. Times are Unix seconds.
 - **Live events**: one WebSocket per launcher for presence, chat, invites, request status, download progress and notifications. Not implemented yet.
 
 ## Errors
@@ -18,17 +21,74 @@ Every error response has a non-2xx status and this body (`ApiErrorBody`):
 ```json
 {
   "code": "not_found",
-  "message": "This endpoint does not exist. Check the launcher and Depot versions match."
+  "message": "This does not exist, or your key may not see it. Check the launcher and Depot versions match."
 }
 ```
 
 | Code | Status | Meaning |
 | --- | --- | --- |
-| `not_found` | 404 | No such endpoint or object, or the key is not allowed to see it |
+| `not_found` | 404 | No such endpoint or object, or the key may not see it |
+| `unauthorized` | 401 | No key or session, or one that is unknown, revoked or expired; wrong owner password |
+| `forbidden` | 403 | Missing or wrong CSRF token, or an address outside the access mode |
+| `invalid_input` | 422 | A body or parameter is not valid; the message says which |
+| `conflict` | 409 | Clashes with existing data, such as a taken username |
+| `rate_limited` | 429 | Too many attempts; wait for `Retry-After` seconds |
 | `internal` | 500 | The Depot failed. Details are in the Depot log only |
 
-The launcher branches on `code`, never on `message`. A message is written for the player and never holds a file path, SQL or a stack trace.
+The launcher branches on `code`, never on `message`. A message is written for a person and never holds a file path, SQL or a stack trace. A body over 64 KiB gets a plain `413`.
 
-## Endpoints
+## Linking a launcher
 
-None yet. Every path returns `404 not_found`. The first endpoints (keys, library, downloads) arrive in milestone 4.
+The owner creates a user, then a key for each of their devices. The key is shown once, as a link:
+
+```text
+patina://depot/link?url=https%3A%2F%2Fdepot.example%3A8787&key=<uuid>&fingerprint=<sha256 hex>
+```
+
+`fingerprint` is present only for a self-signed certificate. The launcher stores the key in the OS keyring, pins the fingerprint, then calls `GET /me`.
+
+## Launcher endpoints (client key)
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `GET /me` | | `MeResponse`: username, display name, Depot name and version |
+| `GET /games` | | `DepotGame[]` the key may see, by title |
+| `GET /games/{id}` | | `DepotGameDetail`: the game, its files with size and BLAKE3, launch manifest, setup manifest |
+| `GET /games/{id}/file?path=<relative path>` | | The file. Supports `Range` (206) for resume. `X-Patina-BLAKE3` holds the whole file's checksum, which the launcher verifies |
+| `POST /games/{id}/setup-reports` | `SetupReportRequest` | `201`. The steps a player completed from the fallback checklist, for the owner. At most 20 open reports per user |
+
+Only paths recorded by a scan are served, and only when they still resolve to a regular file inside the game folder. Links are never listed or served.
+
+## Admin endpoints (owner session)
+
+Under `/api/v1/admin`.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `POST /session` | `LoginRequest` | `AdminSession` and the cookie |
+| `GET /session` | | `AdminSession` (to recover the CSRF token after a reload) |
+| `DELETE /session` | | `204`, cookie removed |
+| `GET /users` | | `DepotUser[]` with their keys and game access |
+| `POST /users` | `CreateUserRequest` | `201 DepotUser`; `409` when the username is taken (case does not matter) |
+| `PATCH /users/{id}` | `UpdateUserRequest` | `DepotUser`. Disabling stops every key of the user |
+| `DELETE /users/{id}` | | `204`, with their keys |
+| `PUT /users/{id}/access` | `UserAccessRequest` | `DepotUser`. Unknown game ids are ignored |
+| `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
+| `DELETE /keys/{id}` | | `204`, key revoked |
+| `GET /settings` | | `DepotSettings` |
+| `PUT /settings` | `UpdateSettingsRequest` | `DepotSettings`. A new access mode applies at the next start |
+| `GET /library` | | `LibraryStatus`: scan state, files left to hash, storage health, read failures |
+| `POST /library/scan` | | `202`; scans every storage path, then hashes new and changed files |
+| `GET /games` | | `AdminGame[]`, review first |
+| `PATCH /games/{id}` | `UpdateGameRequest` | `AdminGame`. The executable must be one of the game's files; a PC game needs one before it is `ready` |
+| `GET /games/{id}/executables` | | `ExecutableCandidate[]`, likeliest first |
+| `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
+| `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
+| `DELETE /setup-reports/{id}` | | `204`; dismissed |
+| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work, library status |
+
+## Library
+
+- Storage paths (`PATINA_DEPOT_STORAGE_PATHS`) use the launcher layout: `<storage>/<platform>/<format>/<game>/`. A scan finds folders with a `.patina/game.json`, PC games as one folder each under `pc/<store>/`, and ROMs and disc images anywhere else, grouped the way the launcher groups them.
+- DAT files (No-Intro, Redump) in `<data>/dats` verify ROMs by SHA-1. A verified ROM or a game with a manifest is `ready` at once; anything guessed from a name waits in review.
+- Games no longer found are marked missing, never deleted. A changed file loses its checksum, and the game is hidden from launchers until it is hashed again.

@@ -74,3 +74,14 @@ Why: the on-disk layout under `emulators/` is expensive to change once people ha
 
 Choice: SteamGridDB and IGDB keys are stored with the `keyring` crate in the OS keyring, not in SQLite. When no keyring is available, keys cannot be saved and the features that need them stay off.
 Why: the database is copied in backups and bug reports; a keyring is the platform's place for secrets.
+
+## 2026-12-21: Depot owner login, client linking and transport
+
+Context: milestone 4 opens the Depot to other people's launchers and adds the admin UI. These choices are the auth model.
+Choice:
+- **Owner login** (owner's choice): one owner account with a username and an Argon2id password hash. The account is created or reset only from the Depot's command line (`patina-depot owner set`, password read from standard input), never from the web, so a fresh public Depot has no setup page to race for. The admin UI uses a session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, 12 h idle expiry) whose token is stored hashed, plus a per-session CSRF token sent in a header on every change. Wrong passwords are rate limited per address and lock sign-in for 15 minutes after 10 failures.
+- **Linking** (owner's choice): the owner creates a user (username, display name) and one client key per device in the admin UI. The key is shown once, as a `patina://depot/link?...` link that also carries the Depot address and, for a self-signed certificate, its SHA-256 fingerprint. The person pastes or opens the link in the launcher. Nothing reaches the Depot uninvited.
+- **Transport**: the Depot always serves HTTPS itself, with the owner's certificate files when given, otherwise a self-signed certificate it generates once. The launcher pins a self-signed certificate by the fingerprint from the link, so there is no trust-on-first-use step. Public mode refuses to start without a real certificate or a trusted reverse proxy that terminates TLS.
+- **Access modes** are enforced on every connection by the peer address: LAN accepts private, link-local and loopback addresses and announces itself by mDNS; Tailscale accepts tailnet addresses (100.64.0.0/10, fd7a:115c:a1e0::/48) and loopback; public accepts any address with stricter rate limits.
+- **Checksums**: BLAKE3 per file, as the `.patina/game.json` manifest already records.
+Why: the owner chose a password and sent keys. A command-line owner reset avoids a web setup race; pinning keeps LAN and tailnet Depots on HTTPS without a certificate authority.

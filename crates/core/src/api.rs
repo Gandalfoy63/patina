@@ -3,6 +3,9 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::manifest::{LaunchManifest, SetupManifest};
+use crate::platform::Platform;
+
 /// Stable, machine-readable error codes returned by the Depot API.
 ///
 /// The launcher branches on the code, never on the message text.
@@ -10,7 +13,20 @@ use ts_rs::TS;
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
 pub enum ApiErrorCode {
+    /// No such endpoint or object, or the key may not see it.
     NotFound,
+    /// No credentials, or a key or session that is unknown, revoked or expired.
+    Unauthorized,
+    /// Signed in, but the request is refused (a missing CSRF token, a
+    /// disabled account, or an address outside the access mode).
+    Forbidden,
+    /// The request body or a parameter is not valid. The message says which.
+    InvalidInput,
+    /// The change clashes with existing data, such as a taken username.
+    Conflict,
+    /// Too many attempts. Retry after the `Retry-After` header.
+    RateLimited,
+    /// The Depot failed. Details are in the Depot log only.
     Internal,
 }
 
@@ -23,6 +39,345 @@ pub enum ApiErrorCode {
 pub struct ApiErrorBody {
     pub code: ApiErrorCode,
     pub message: String,
+}
+
+/// How the Depot is reachable, chosen in its settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum AccessMode {
+    /// Private network addresses only, announced by mDNS.
+    Lan,
+    /// Tailnet addresses only.
+    Tailscale,
+    /// Any address, with stricter limits. Needs a real certificate or proxy.
+    Public,
+}
+
+/// `GET /api/v1/me`: who the key belongs to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MeResponse {
+    pub username: String,
+    pub display_name: String,
+    pub depot_name: String,
+    pub depot_version: String,
+}
+
+/// `POST /api/v1/admin/session`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LoginRequest {
+    pub username: String,
+    pub password: String,
+}
+
+/// The signed-in owner. Every change request sends `csrf_token` back in the
+/// `X-CSRF-Token` header.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AdminSession {
+    pub username: String,
+    pub csrf_token: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ClientKeySummary {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub label: String,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    #[ts(type = "number | null")]
+    pub last_seen_at: Option<i64>,
+    #[ts(type = "number | null")]
+    pub revoked_at: Option<i64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotUser {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub username: String,
+    pub display_name: String,
+    pub is_disabled: bool,
+    #[ts(type = "number")]
+    pub created_at: i64,
+    pub keys: Vec<ClientKeySummary>,
+    /// When false, the user sees only `game_ids`.
+    pub can_see_all_games: bool,
+    pub game_ids: Vec<String>,
+}
+
+/// `PUT /api/v1/admin/users/{id}/access`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UserAccessRequest {
+    pub can_see_all_games: bool,
+    pub game_ids: Vec<String>,
+}
+
+/// `POST /api/v1/admin/users`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CreateUserRequest {
+    pub username: String,
+    pub display_name: String,
+}
+
+/// `PATCH /api/v1/admin/users/{id}`. Absent fields are left as they are.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UpdateUserRequest {
+    #[serde(default)]
+    pub display_name: Option<String>,
+    #[serde(default)]
+    pub is_disabled: Option<bool>,
+}
+
+/// `POST /api/v1/admin/users/{id}/keys`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CreateKeyRequest {
+    pub label: String,
+}
+
+/// A new key, shown once. The Depot keeps only its hash.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct CreatedKey {
+    pub key: ClientKeySummary,
+    /// The key itself, a UUIDv4.
+    pub secret: String,
+    /// `patina://depot/link?url=...&key=...[&fingerprint=...]`
+    pub link: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotSettings {
+    pub name: String,
+    pub access_mode: AccessMode,
+    /// The access mode in use until the Depot restarts.
+    pub running_access_mode: AccessMode,
+}
+
+/// `PUT /api/v1/admin/settings`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UpdateSettingsRequest {
+    pub name: String,
+    pub access_mode: AccessMode,
+}
+
+/// A game a launcher may download.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotGame {
+    /// Also the id in the game's `.patina/game.json`.
+    pub id: String,
+    pub title: String,
+    pub platform: Platform,
+    /// File format, or for PC games the store folder (`native`, `gog`).
+    pub format: String,
+    pub version: Option<String>,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub file_count: u32,
+    pub has_setup: bool,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotGameFile {
+    /// Relative to the game folder, `/` separated.
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    /// Lowercase hex BLAKE3 of the whole file.
+    pub blake3: String,
+}
+
+/// `GET /api/v1/games/{id}`: everything needed to download and install.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotGameDetail {
+    pub game: DepotGame,
+    pub files: Vec<DepotGameFile>,
+    pub launch: LaunchManifest,
+    pub setup: Option<SetupManifest>,
+}
+
+/// `POST /api/v1/games/{id}/setup-reports`: the steps a player completed
+/// from the fallback checklist, sent to the owner for review.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SetupReportRequest {
+    pub setup: SetupManifest,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum GameStatus {
+    /// Found by a scan; the owner confirms it before anyone sees it.
+    Review,
+    Ready,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum MatchKind {
+    /// The file's hash is in a No-Intro or Redump DAT.
+    Hash,
+    /// From a `.patina/game.json` or confirmed by the owner.
+    Manual,
+    /// Guessed from the file or folder name.
+    Title,
+}
+
+/// A game as the owner sees it in the admin UI.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AdminGame {
+    pub id: String,
+    pub title: String,
+    pub platform: Platform,
+    pub format: String,
+    pub version: Option<String>,
+    pub status: GameStatus,
+    pub match_kind: MatchKind,
+    pub is_missing: bool,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub file_count: u32,
+    pub hashed_count: u32,
+    pub executable: Option<String>,
+    pub arguments: Vec<String>,
+    pub setup: Option<SetupManifest>,
+    /// Where the game is, for the owner: storage path and folder inside it.
+    pub location: String,
+    #[ts(type = "number")]
+    pub added_at: i64,
+}
+
+/// `PATCH /api/v1/admin/games/{id}`. Absent fields are left as they are.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UpdateGameRequest {
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub version: Option<String>,
+    /// Relative to the game folder; an empty string clears it.
+    #[serde(default)]
+    pub executable: Option<String>,
+    #[serde(default)]
+    pub arguments: Option<Vec<String>>,
+    /// `{"steps": []}` clears the setup.
+    #[serde(default)]
+    pub setup: Option<SetupManifest>,
+    #[serde(default)]
+    pub status: Option<GameStatus>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ExecutableCandidate {
+    pub path: String,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    /// Higher is likelier. The first candidate is the suggestion.
+    pub score: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct StorageHealth {
+    pub path: String,
+    pub is_available: bool,
+    #[ts(type = "number | null")]
+    pub free_bytes: Option<i64>,
+    #[ts(type = "number | null")]
+    pub total_bytes: Option<i64>,
+}
+
+/// `GET /api/v1/admin/library`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct LibraryStatus {
+    pub is_scanning: bool,
+    #[ts(type = "number | null")]
+    pub last_scan_at: Option<i64>,
+    pub files_to_hash: u32,
+    pub storage: Vec<StorageHealth>,
+    /// Folders or files the last scan could not read.
+    pub failures: Vec<String>,
+}
+
+/// A checklist a player sent back, waiting for the owner.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SetupReport {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub game_id: String,
+    pub game_title: String,
+    pub username: Option<String>,
+    pub setup: SetupManifest,
+    #[ts(type = "number")]
+    pub created_at: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct UserActivity {
+    #[ts(type = "number")]
+    pub user_id: i64,
+    pub username: String,
+    pub display_name: String,
+    #[ts(type = "number | null")]
+    pub last_seen_at: Option<i64>,
+    pub downloads_30_days: u32,
+    #[ts(type = "number")]
+    pub bytes_30_days: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PopularGame {
+    pub game_id: String,
+    pub title: String,
+    pub platform: Platform,
+    /// People who downloaded at least one file of it in 30 days.
+    pub downloaders: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PendingWork {
+    pub games_to_review: u32,
+    pub games_without_executable: u32,
+    pub games_without_setup: u32,
+    pub setup_reports: u32,
+}
+
+/// `GET /api/v1/admin/dashboard`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Dashboard {
+    pub users: Vec<UserActivity>,
+    pub popular: Vec<PopularGame>,
+    pub pending: PendingWork,
+    pub library: LibraryStatus,
+    pub game_count: u32,
+    #[ts(type = "number")]
+    pub library_bytes: i64,
 }
 
 #[cfg(test)]

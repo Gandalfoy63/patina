@@ -12,7 +12,7 @@ Current state: bootstrap done, milestone 1 next (launcher shell, Steam import, L
 | --- | --- |
 | Build | `cargo build --workspace && pnpm build` |
 | Run launcher | `pnpm launcher` (Tauri dev, Vite on port 1420) |
-| Run Depot | `PATINA_DEPOT_BIND_ADDR=127.0.0.1:8787 cargo run -p patina-provider` |
+| Run Depot | `PATINA_DEPOT_BIND_ADDR=127.0.0.1:8787 PATINA_DEPOT_DATA_DIR=$PWD/target/depot-data cargo run -p patina-provider` (owner: `... cargo run -p patina-provider -- owner set <name>`) |
 | Test one | `cargo test -p patina-provider config::tests::lists_missing_variables_by_name` |
 | Test all | `cargo test --workspace` |
 | Lint | `cargo clippy --workspace --all-targets -- -D warnings && pnpm lint` |
