@@ -134,3 +134,13 @@ Choice:
 - **The Depot is the directory**: a sharing launcher registers its LAN addresses (private ranges only), a port, the fingerprint of a TLS certificate it generates in memory at each start (no key file), its scope and the builds it has installed. A downloading launcher asks the Depot for peers that have the build it wants; the Depot answers only with peers whose scope allows it, each with a ticket bound to that requester, peer and build, valid ten minutes and stored hashed. mDNS is not used, so a machine on the network cannot pose as a peer: the requester pins the fingerprint the Depot gave.
 - **Every request is checked**: the sharer accepts a ticket only after the Depot confirms it (cached until it expires), and serves only files listed in that build's manifest. Every file is verified against the Depot's BLAKE3 checksums; a peer that sends a bad file is dropped and the Depot serves the rest. A sharer answers busy while one of its games runs.
 Why: games never reach a person the Depot would refuse, and a peer can at worst be slow, never wrong.
+
+## 2026-12-21: Social core, reviews, Discord login and update signing
+
+Context: milestone 8 adds friends, presence, a feed, reviews, chat and invites between people on the same Depot, Discord login, and launcher self-update. These change the Depot API, the auth model and the release keys.
+Choice (owner's):
+- **Friends by request**: a person sends a friend request and the other accepts; either can remove the friendship. Everyone with access to the same Depot is the **community**. Each privacy section is visible to the community, to friends, or only to me; the default is friends. The Depot applies these rules to every response and every live event.
+- **Reviews are thumbs**: recommended or not, with optional text, one per person and game. A game shows the share of positive reviews.
+- **Discord login gives a device key**: the launcher opens the Depot's Discord sign-in in the browser. A Discord account linked to a Depot person, or approved by the owner, gets a normal per-device client key back through a `patina://depot/link`. Client keys stay the only way launchers authenticate; the Discord OAuth secret comes from the Depot's config, never the database.
+- **Update signing**: the owner generates the Tauri updater key pair and keeps the private key as a GitHub Actions secret; it is never in the repository and Claude never creates or reads it. Only the public key is committed.
+Why: requests keep friends-only privacy meaningful on a Depot shared with acquaintances; thumbs are quick with a controller; one launcher auth model keeps every Depot check in one place.

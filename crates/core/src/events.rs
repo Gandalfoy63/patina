@@ -26,6 +26,14 @@ pub enum LiveEvent {
     },
     /// Games, builds or access changed: sync the catalog to see what is new.
     LibraryChanged,
+    /// Friends, presence or a profile changed: refresh people and profiles.
+    /// It names nobody; the next fetch applies privacy.
+    SocialChanged,
+    /// Someone sent this person a friend request.
+    FriendRequestReceived {
+        #[ts(type = "number")]
+        user_id: i64,
+    },
     /// A health alert, for the people the owner chose to alert. Only its
     /// kind: the subject may be a storage path, which never leaves the Depot.
     Alert { kind: AlertKind },

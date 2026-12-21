@@ -73,6 +73,8 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 | `request_changed` | `request_id`, `title`, `status` | The request's followers, when the owner approves, declines or fulfils it |
 | `library_changed` | | Everyone, when hashing finishes new files, a build is deleted, a game is edited, access changes or a request is fulfilled. The launcher syncs `GET /games` |
 | `alert` | `kind` (`AlertKind`) | People the owner set `receives_alerts` for, when a health alert opens. Never the path or name it concerns |
+| `social_changed` | | Everyone, when presence, a profile or privacy changes; the two people, when a friendship or request changes. The launcher refetches `GET /social/people` |
+| `friend_request_received` | `user_id` | The person asked, when someone sends them a friend request |
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
 
@@ -100,6 +102,25 @@ A launcher can download a build from another launcher on the same network that h
 | `POST /lan/tickets/check` | `{ "ticket" }` | `LanTicketGrant`: `build_id`, `expires_at`. `404` unless the ticket was made for this key as the peer, has not expired, and its downloader may still download the build |
 
 The downloader connects to `https://<address>:<port>/lan/v1/builds/<build id>/file?path=<path>` with `Authorization: Bearer <ticket>`, pins the fingerprint, and checks each file against the build's BLAKE3 checksums from `GET /games/{id}`. `GET /lan/peers` and `POST /lan/tickets/check` share the download rate limit. Tickets are stored as SHA-256 hashes.
+
+## Social
+
+People on the same Depot form its **community**; friends are made by request (`docs/decisions.md`, social core). Each person sets who sees each section of their profile: `community`, `friends` (the default) or `me`. The Depot builds every answer for its viewer, so what a section hides never leaves the Depot. Types are in `crates/core/src/social.rs`. Disabled people are left out everywhere.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/me` | | `MyProfile`: own profile, privacy settings and hidden game keys |
+| `PUT /social/me` | `ProfileUpdate` (`status_message` up to 120 characters on one line, `bio` up to 1000) | `204` |
+| `PUT /social/privacy` | `PrivacySettings` (`profile`, `stats`, `activity`, `played_together`, `is_invisible`) | `204` |
+| `PUT /social/hidden-games` | `HiddenGameUpdate` (`game_key`, `is_hidden`), at most 2000 hidden | `204` |
+| `PUT /social/presence` | `PresenceReport` (`state`: `online`, `away` or `playing`; `game` only when playing) | `204` |
+| `GET /social/people` | | `People`: `friends` (in game first), `incoming` and `outgoing` requests, `community` |
+| `GET /social/people/{user_id}` | | `PersonProfile`, `404` for an unknown or disabled person |
+| `POST /social/friends/{user_id}` | | `Friendship`: sends a request, or accepts theirs. `422` for oneself, at most 100 waiting requests |
+| `DELETE /social/friends/{user_id}` | | `204`: removes the friendship, cancels or declines a request |
+
+- **Presence**: a launcher reports every 60 seconds and on each change. A report older than 180 seconds means offline. Invisible mode and an `activity` section hidden from the viewer show no presence at all; a hidden game shows as `online` with no game.
+- **Play sessions**: when a person stops or switches games, the Depot records the session (one minute or longer; a launcher that stopped reporting ends its session where it was last heard from). Profile stats (`stats` section) are the totals and the 10 most recent games of these sessions, without hidden games.
 
 ## Requests
 
