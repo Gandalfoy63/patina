@@ -14,6 +14,7 @@ pub mod hashing;
 pub mod heroic;
 pub mod itch;
 pub mod library_folder;
+pub mod retro_hash;
 pub mod rom_detect;
 pub mod rom_folder;
 pub mod steam;
