@@ -1,7 +1,11 @@
 import { Check, ChevronDown } from "lucide-react";
-import type { InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
+import type { CSSProperties, InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../cx";
+
+/** Matches the list's `max-h-72` and `mt-1`, to decide whether it fits below. */
+const LIST_MAX_HEIGHT_PX = 288;
+const LIST_GAP_PX = 4;
 
 // No width here: inputs fill their container, selects size to their options.
 const FIELD_CLASSES =
@@ -43,6 +47,8 @@ export function Select({
 }: SelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  // Placed against the window, so a dialog's scrolling body never clips it.
+  const [placement, setPlacement] = useState<CSSProperties>({});
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -57,8 +63,36 @@ export function Select({
     listRef.current?.querySelector<HTMLElement>(`[data-index="${activeIndex}"]`)?.focus();
   }, [isOpen, activeIndex]);
 
+  const place = () => {
+    const button = buttonRef.current?.getBoundingClientRect();
+    if (!button) return;
+    const roomBelow = window.innerHeight - button.bottom - LIST_GAP_PX;
+    const isAbove = roomBelow < LIST_MAX_HEIGHT_PX && button.top > roomBelow;
+    setPlacement({
+      position: "fixed",
+      left: button.left,
+      minWidth: button.width,
+      ...(isAbove
+        ? { bottom: window.innerHeight - button.top + LIST_GAP_PX }
+        : { top: button.bottom + LIST_GAP_PX }),
+    });
+  };
+  // The page or dialog may scroll under an open list: follow the button.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: place reads only refs and the window
+  useEffect(() => {
+    if (!isOpen) return;
+    const follow = () => place();
+    window.addEventListener("scroll", follow, true);
+    window.addEventListener("resize", follow);
+    return () => {
+      window.removeEventListener("scroll", follow, true);
+      window.removeEventListener("resize", follow);
+    };
+  }, [isOpen]);
+
   const open = () => {
     setActiveIndex(selectedIndex);
+    place();
     setIsOpen(true);
   };
   const close = () => {
@@ -127,7 +161,8 @@ export function Select({
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
           }}
-          className="absolute top-full left-0 z-30 mt-1 max-h-72 min-w-full overflow-y-auto rounded-md border border-border bg-surface-raised py-1 shadow-overlay"
+          style={placement}
+          className="z-30 max-h-72 overflow-y-auto rounded-md border border-border bg-surface-raised py-1 shadow-overlay"
         >
           {options.map((option, index) => (
             <div
