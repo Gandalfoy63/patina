@@ -185,6 +185,7 @@ mod tests {
         std::fs::write(game_dir.join(executable), b"game").expect("write executable");
         let manifest = GameManifest {
             schema_version: CURRENT_SCHEMA_VERSION,
+            build: None,
             id: format!("id-{title}"),
             title: title.to_owned(),
             platform,

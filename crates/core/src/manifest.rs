@@ -30,6 +30,9 @@ pub struct GameManifest {
     pub store: Option<Store>,
     #[serde(default)]
     pub version: Option<String>,
+    /// The Depot build installed, to tell when the Depot has a newer one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub build: Option<String>,
     #[serde(default)]
     pub launch: LaunchManifest,
     /// Relative file path to `blake3:<hex>` checksum.
@@ -232,6 +235,7 @@ mod tests {
     fn sample() -> GameManifest {
         GameManifest {
             schema_version: 1,
+            build: None,
             id: "0b6f2c1e-6a0e-4c8e-9a51-6f1c0e3f9a10".to_owned(),
             title: "Celeste Classic".to_owned(),
             platform: Platform::Pc,

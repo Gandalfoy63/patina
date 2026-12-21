@@ -183,8 +183,11 @@ pub struct UpdateSettingsRequest {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct DepotGame {
-    /// Also the id in the game's `.patina/game.json`.
+    /// The game across its builds. Also the id in its `.patina/game.json`.
     pub id: String,
+    /// The build this entry describes: the newest one, unless another was asked for.
+    #[serde(default)]
+    pub build_id: String,
     pub title: String,
     pub platform: Platform,
     /// File format, or for PC games the store folder (`native`, `gog`).
@@ -217,6 +220,23 @@ pub struct DepotGameDetail {
     pub files: Vec<DepotGameFile>,
     pub launch: LaunchManifest,
     pub setup: Option<SetupManifest>,
+    /// Every build the key may download, newest first.
+    #[serde(default)]
+    pub builds: Vec<DepotBuild>,
+}
+
+/// One build of a game: its own folder of files on the Depot.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotBuild {
+    pub id: String,
+    pub version: Option<String>,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    #[ts(type = "number")]
+    pub added_at: i64,
+    /// The build launchers install and update to.
+    pub is_current: bool,
 }
 
 /// `GET /api/v1/system-files`: system files the key may download. A person
@@ -309,6 +329,13 @@ pub struct AdminGame {
     pub location: String,
     #[ts(type = "number")]
     pub added_at: i64,
+    /// The game this build belongs to; access is given per game.
+    pub family_id: String,
+    /// How many builds the game has, this one included.
+    pub build_count: u32,
+    /// The build launchers get: the newest one ready to download, else the
+    /// newest one.
+    pub is_current_build: bool,
 }
 
 /// `PATCH /api/v1/admin/games/{id}`. Absent fields are left as they are.
@@ -479,6 +506,8 @@ pub struct ImportGuess {
     pub title: String,
     pub platform: Option<Platform>,
     pub format: Option<String>,
+    /// From the name: `Patina Quest v1.2`, `(Rev 1)`.
+    pub version: Option<String>,
     /// Set when the item looks like system files rather than a game.
     pub system_kind: Option<SystemFileKind>,
     /// The file's hash is in a No-Intro or Redump DAT, which gave the title.
@@ -510,6 +539,10 @@ pub struct ImportRequest {
     /// a game. Its platform must be the kind's platform.
     #[serde(default)]
     pub system_kind: Option<SystemFileKind>,
+    /// The build's version. A game already on the Depot with another
+    /// version gets this as a new build.
+    #[serde(default)]
+    pub version: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]

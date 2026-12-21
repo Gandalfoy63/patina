@@ -52,9 +52,9 @@ patina://depot/link?url=https%3A%2F%2Fdepot.example%3A8787&key=<uuid>&fingerprin
 | Method and path | Body | Response |
 | --- | --- | --- |
 | `GET /me` | | `MeResponse`: username, display name, Depot name and version |
-| `GET /games` | | `DepotGame[]` the key may see, by title |
-| `GET /games/{id}` | | `DepotGameDetail`: the game, its files with size and BLAKE3, launch manifest, setup manifest |
-| `GET /games/{id}/file?path=<relative path>` | | The file. Supports `Range` (206) for resume. `X-Patina-BLAKE3` holds the whole file's checksum, which the launcher verifies |
+| `GET /games` | | `DepotGame[]` the key may see, by title: one entry per game, describing its newest build (`build_id`, `version`, size) |
+| `GET /games/{id}?build=<build id>` | | `DepotGameDetail`: the build (the newest unless `build` names another), its files with size and BLAKE3, launch manifest, setup manifest, and every build the key may download (`DepotBuild[]`, newest first) |
+| `GET /games/{id}/file?path=<relative path>&build=<build id>` | | The file of that build, the newest when `build` is absent. Supports `Range` (206) for resume. `X-Patina-BLAKE3` holds the whole file's checksum, which the launcher verifies. Launchers always send `build`, so a new build arriving during a download never mixes files |
 | `POST /games/{id}/setup-reports` | `SetupReportRequest` | `201`. The steps a player completed from the fallback checklist, for the owner. At most 20 open reports per user |
 | `GET /system-files` | | `DepotSystemFile[]`: system files (`switch_keys`, `switch_firmware`, `ps2_bios`) the key may download, one per kind |
 | `GET /system-files/{id}` | | `DepotSystemFileDetail`: the entry and its files with size and BLAKE3 |
@@ -77,20 +77,21 @@ Under `/api/v1/admin`.
 | `POST /users` | `CreateUserRequest` | `201 DepotUser`; `409` when the username is taken (case does not matter) |
 | `PATCH /users/{id}` | `UpdateUserRequest` | `DepotUser`. Disabling stops every key of the user |
 | `DELETE /users/{id}` | | `204`, with their keys |
-| `PUT /users/{id}/access` | `UserAccessRequest` | `DepotUser`. Unknown game ids are ignored |
+| `PUT /users/{id}/access` | `UserAccessRequest` | `DepotUser`. Game ids are games (`family_id`), so access covers every build; unknown ids are ignored |
 | `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
 | `DELETE /keys/{id}` | | `204`, key revoked |
 | `GET /settings` | | `DepotSettings` |
 | `PUT /settings` | `UpdateSettingsRequest` | `DepotSettings`. A new access mode applies at the next start |
 | `GET /library` | | `LibraryStatus`: scan state, files left to hash, storage health, read failures |
 | `POST /library/scan` | | `202`; scans every storage path, then hashes new and changed files |
-| `GET /games` | | `AdminGame[]`, review first |
-| `PATCH /games/{id}` | `UpdateGameRequest` | `AdminGame`. The executable must be one of the game's files; a PC game needs one before it is `ready` |
+| `GET /games` | | `AdminGame[]`, one per build, review first, with `family_id`, `build_count` and `is_current_build` |
+| `PATCH /games/{id}` | `UpdateGameRequest` | `AdminGame`. The executable must be one of the build's files; a PC game needs one before it is `ready`. A title applies to every build of the game; a typed version is never replaced by a scan |
+| `DELETE /games/{id}` | | `204`. Deletes a previous build's recorded files from storage (links are removed, never followed; other games' files in a shared folder stay), its `.patina` folder when nothing else is left, then its record. `409` for the current build or a game's only build |
 | `GET /games/{id}/executables` | | `ExecutableCandidate[]`, likeliest first |
 | `GET /system-files` | | `AdminSystemFile[]`: every system file entry found, with its folder, size, file count, and whether it is hashed or missing |
-| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, inbox items (`ImportItem`: name, size, folder or archive, `ImportGuess` of title, platform, format and system file kind, and `waiting`, `importing` or `failed` with a reason), the platforms with their formats, and the system file kinds with their platform (`ImportSystemKind`) |
+| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, inbox items (`ImportItem`: name, size, folder or archive, `ImportGuess` of title, platform, format, version and system file kind, and `waiting`, `importing` or `failed` with a reason), the platforms with their formats, and the system file kinds with their platform (`ImportSystemKind`) |
 | `PUT /imports/files/{name}` | The raw file | `201`. Streams to the inbox under a hidden name, renamed when complete. `422` over the size limit or for a name with a slash, a leading dot or a character Windows refuses; `409` when the name is taken or imports are off |
-| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z) or moves the item into `library/<platform>/<format>/<title>/` with a `.patina/game.json`, then scans. The game waits in review. With `system_kind` set (its platform must match), the content replaces `library/<platform>/system/<kind>/` instead, with no manifest. A failure shows on the item and raises an `import_failed` alert |
+| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z) or moves the item into `library/<platform>/<format>/<title>/` (`<title> v<version>/` with a version) with a `.patina/game.json`, then scans. The game waits in review. With `system_kind` set (its platform must match), the content replaces `library/<platform>/system/<kind>/` instead, with no manifest. A failure shows on the item and raises an `import_failed` alert |
 | `DELETE /imports/files/{name}` | | `204`; the item leaves the inbox and its alert closes |
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
@@ -102,4 +103,5 @@ Under `/api/v1/admin`.
 - Storage paths (`PATINA_DEPOT_STORAGE_PATHS`) use the launcher layout: `<storage>/<platform>/<format>/<game>/`. A scan finds folders with a `.patina/game.json`, PC games as one folder each under `pc/<store>/`, and ROMs and disc images anywhere else, grouped the way the launcher groups them.
 - DAT files (No-Intro, Redump) in `<data>/dats` verify ROMs by SHA-1. A verified ROM or a game with a manifest is `ready` at once; anything guessed from a name waits in review.
 - System files live in `<storage>/<platform>/system/<kind>/` (`switch/system/keys`, `switch/system/firmware`, `ps2/system/bios`). They are scanned and hashed like games but are never games: nothing under a platform's `system` folder is taken for a ROM.
+- Builds (docs/decisions.md, 2026-12-21): each folder is one build. A newly found folder is a later build of a game when it has the same manifest id, or the same platform, format and name without its version (`Patina Quest v1.3`, `Patina Racer (USA) (Rev 1).gba`) and a version that game does not have yet; the same version again is a copy and is skipped. Versions come from the manifest, a version tag in the name, a `version.txt` file, then the version stamped in the likeliest Windows executable. A build found by name takes the game's title, executable, arguments and setup, and waits in review. Launchers get the newest build that is ready and hashed (highest version, then latest added); the others stay downloadable until the owner deletes them. Imports take an optional version and go to a folder beside the first build.
 - Games no longer found are marked missing, never deleted. A changed file loses its checksum, and the game is hidden from launchers until it is hashed again.
