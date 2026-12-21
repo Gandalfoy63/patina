@@ -21,6 +21,8 @@ type SelectProps = {
   onChange: (value: string) => void;
   id?: string;
   "aria-label"?: string;
+  /** Focus it when its dialog opens. */
+  "data-autofocus"?: boolean;
   disabled?: boolean;
   className?: string;
 };

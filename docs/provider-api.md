@@ -56,6 +56,11 @@ patina://depot/link?url=https%3A%2F%2Fdepot.example%3A8787&key=<uuid>&fingerprin
 | `GET /games/{id}` | | `DepotGameDetail`: the game, its files with size and BLAKE3, launch manifest, setup manifest |
 | `GET /games/{id}/file?path=<relative path>` | | The file. Supports `Range` (206) for resume. `X-Patina-BLAKE3` holds the whole file's checksum, which the launcher verifies |
 | `POST /games/{id}/setup-reports` | `SetupReportRequest` | `201`. The steps a player completed from the fallback checklist, for the owner. At most 20 open reports per user |
+| `GET /system-files` | | `DepotSystemFile[]`: system files (`switch_keys`, `switch_firmware`, `ps2_bios`) the key may download, one per kind |
+| `GET /system-files/{id}` | | `DepotSystemFileDetail`: the entry and its files with size and BLAKE3 |
+| `GET /system-files/{id}/file?path=<relative path>` | | The file, as for a game file: `Range` and `X-Patina-BLAKE3` |
+
+System files follow game access: a key sees them when its user can see every game, or was given a ready game of the same platform. Entries with a missing folder or a file still being hashed are hidden.
 
 Only paths recorded by a scan are served, and only when they still resolve to a regular file inside the game folder. Links are never listed or served.
 
@@ -82,9 +87,10 @@ Under `/api/v1/admin`.
 | `GET /games` | | `AdminGame[]`, review first |
 | `PATCH /games/{id}` | `UpdateGameRequest` | `AdminGame`. The executable must be one of the game's files; a PC game needs one before it is `ready` |
 | `GET /games/{id}/executables` | | `ExecutableCandidate[]`, likeliest first |
-| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, inbox items (`ImportItem`: name, size, folder or archive, `ImportGuess` of title, platform and format, and `waiting`, `importing` or `failed` with a reason), and the platforms with their formats |
+| `GET /system-files` | | `AdminSystemFile[]`: every system file entry found, with its folder, size, file count, and whether it is hashed or missing |
+| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, inbox items (`ImportItem`: name, size, folder or archive, `ImportGuess` of title, platform, format and system file kind, and `waiting`, `importing` or `failed` with a reason), the platforms with their formats, and the system file kinds with their platform (`ImportSystemKind`) |
 | `PUT /imports/files/{name}` | The raw file | `201`. Streams to the inbox under a hidden name, renamed when complete. `422` over the size limit or for a name with a slash, a leading dot or a character Windows refuses; `409` when the name is taken or imports are off |
-| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z) or moves the item into `library/<platform>/<format>/<title>/` with a `.patina/game.json`, then scans. The game waits in review. A failure shows on the item and raises an `import_failed` alert |
+| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z) or moves the item into `library/<platform>/<format>/<title>/` with a `.patina/game.json`, then scans. The game waits in review. With `system_kind` set (its platform must match), the content replaces `library/<platform>/system/<kind>/` instead, with no manifest. A failure shows on the item and raises an `import_failed` alert |
 | `DELETE /imports/files/{name}` | | `204`; the item leaves the inbox and its alert closes |
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
@@ -95,4 +101,5 @@ Under `/api/v1/admin`.
 
 - Storage paths (`PATINA_DEPOT_STORAGE_PATHS`) use the launcher layout: `<storage>/<platform>/<format>/<game>/`. A scan finds folders with a `.patina/game.json`, PC games as one folder each under `pc/<store>/`, and ROMs and disc images anywhere else, grouped the way the launcher groups them.
 - DAT files (No-Intro, Redump) in `<data>/dats` verify ROMs by SHA-1. A verified ROM or a game with a manifest is `ready` at once; anything guessed from a name waits in review.
+- System files live in `<storage>/<platform>/system/<kind>/` (`switch/system/keys`, `switch/system/firmware`, `ps2/system/bios`). They are scanned and hashed like games but are never games: nothing under a platform's `system` folder is taken for a ROM.
 - Games no longer found are marked missing, never deleted. A changed file loses its checksum, and the game is hidden from launchers until it is hashed again.

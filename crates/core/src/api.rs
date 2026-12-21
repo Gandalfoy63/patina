@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use crate::manifest::{LaunchManifest, SetupManifest};
 use crate::platform::Platform;
+use crate::system::SystemFileKind;
 
 /// The mDNS service a Depot in LAN mode announces.
 pub const DEPOT_MDNS_SERVICE: &str = "_patina-depot._tcp.local.";
@@ -218,6 +219,44 @@ pub struct DepotGameDetail {
     pub setup: Option<SetupManifest>,
 }
 
+/// `GET /api/v1/system-files`: system files the key may download. A person
+/// gets a platform's system files when they can see one of its games.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotSystemFile {
+    pub id: String,
+    pub kind: SystemFileKind,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub file_count: u32,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// `GET /api/v1/system-files/{id}`: the files, with their checksums.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotSystemFileDetail {
+    pub system_file: DepotSystemFile,
+    pub files: Vec<DepotGameFile>,
+}
+
+/// `GET /api/v1/admin/system-files`: what the owner provides.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AdminSystemFile {
+    pub id: String,
+    pub kind: SystemFileKind,
+    /// Storage path and folder, for the owner only.
+    pub location: String,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub file_count: u32,
+    /// False while files wait to be checksummed; players cannot download it yet.
+    pub is_hashed: bool,
+    pub is_missing: bool,
+}
+
 /// `POST /api/v1/games/{id}/setup-reports`: the steps a player completed
 /// from the fallback checklist, sent to the owner for review.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -402,6 +441,15 @@ pub struct ImportInbox {
     pub items: Vec<ImportItem>,
     /// Platforms an import can go to, with the formats each one takes.
     pub platforms: Vec<ImportPlatform>,
+    /// System files an import can be instead of a game, with their platform.
+    pub system_kinds: Vec<ImportSystemKind>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportSystemKind {
+    pub kind: SystemFileKind,
+    pub platform: Platform,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -431,6 +479,8 @@ pub struct ImportGuess {
     pub title: String,
     pub platform: Option<Platform>,
     pub format: Option<String>,
+    /// Set when the item looks like system files rather than a game.
+    pub system_kind: Option<SystemFileKind>,
     /// The file's hash is in a No-Intro or Redump DAT, which gave the title.
     pub is_verified: bool,
 }
@@ -453,8 +503,13 @@ pub enum ImportState {
 pub struct ImportRequest {
     pub title: String,
     pub platform: Platform,
-    /// One of the platform's formats; `native` for PC games.
+    /// One of the platform's formats; `native` for PC games. Ignored for
+    /// system files.
     pub format: String,
+    /// Set when the item is system files (keys, firmware, BIOS) rather than
+    /// a game. Its platform must be the kind's platform.
+    #[serde(default)]
+    pub system_kind: Option<SystemFileKind>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
