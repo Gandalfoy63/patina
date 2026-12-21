@@ -232,8 +232,14 @@ mod tests {
 
     #[test]
     fn knows_archives_by_extension() {
-        assert_eq!(ArchiveKind::of(Path::new("Game.ZIP")), Some(ArchiveKind::Zip));
-        assert_eq!(ArchiveKind::of(Path::new("game.7z")), Some(ArchiveKind::SevenZip));
+        assert_eq!(
+            ArchiveKind::of(Path::new("Game.ZIP")),
+            Some(ArchiveKind::Zip)
+        );
+        assert_eq!(
+            ArchiveKind::of(Path::new("game.7z")),
+            Some(ArchiveKind::SevenZip)
+        );
         assert_eq!(ArchiveKind::of(Path::new("game.iso")), None);
     }
 
@@ -241,12 +247,21 @@ mod tests {
     fn unpacks_a_zip() {
         let dir = tempfile::tempdir().unwrap();
         let archive = dir.path().join("game.zip");
-        write_zip(&archive, &[("Game/game.exe", b"program"), ("Game/data/a.pak", b"data")]);
+        write_zip(
+            &archive,
+            &[("Game/game.exe", b"program"), ("Game/data/a.pak", b"data")],
+        );
         let target = dir.path().join("out");
         std::fs::create_dir(&target).unwrap();
         unpack(ArchiveKind::Zip, &archive, &target, LIMIT).unwrap();
-        assert_eq!(std::fs::read(target.join("Game/game.exe")).unwrap(), b"program");
-        assert_eq!(std::fs::read(target.join("Game/data/a.pak")).unwrap(), b"data");
+        assert_eq!(
+            std::fs::read(target.join("Game/game.exe")).unwrap(),
+            b"program"
+        );
+        assert_eq!(
+            std::fs::read(target.join("Game/data/a.pak")).unwrap(),
+            b"data"
+        );
     }
 
     #[test]
