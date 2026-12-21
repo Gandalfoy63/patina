@@ -229,7 +229,7 @@ Under `/api/v1/admin`.
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
 | `DELETE /setup-reports/{id}` | | `204`; dismissed |
-| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work (including requests to approve), library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, `search_unavailable`, `downloader_unavailable`, with the path, inbox name or host concerned) and the backup schedule (`BackupStatus`) |
+| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work (including requests to approve and open chat reports), library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, `search_unavailable`, `downloader_unavailable`, with the path, inbox name or host concerned) and the backup schedule (`BackupStatus`) |
 
 ## Library
 
