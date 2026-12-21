@@ -168,3 +168,13 @@ Choice (owner's):
 - **Clips through external recorders**: gpu-screen-recorder on Linux (replay mode, `-r` seconds, saved on SIGUSR1, NVENC or VA-API), FFmpeg on Windows (Desktop Duplication through the `ddagrab` filter, NVENC or AMF, a rolling segment buffer cut on save). Patina finds gpu-screen-recorder from the system or Flatpak, and downloads FFmpeg from BtbN's builds after checking the release's `checksums.sha256`. Clips stay on the device; recording is off until the user turns it on.
 - **Plugins on Wasmtime with a WIT contract**: plugins are WebAssembly components against a versioned WIT world. They get no file, clock or network access of their own: Patina offers host calls (fetch to the hosts the plugin declared and the user approved), checked on every call.
 Why: no injection by default keeps games and accounts safe; proven recorders get hardware encoding right on every GPU; the component model gives a typed, versioned contract that third parties can target from several languages.
+
+## 2026-12-22: Mods (milestone 12)
+
+Context: milestone 12 installs mods from Nexus Mods and mod.io with profiles and modpacks. The owner chose:
+
+- Deployment: a virtual file layer, never files placed in the game folder. Linux and Steam Deck: a kernel overlay mounted in a private user and mount namespace while the game starts (no root, nothing installed); the game's own writes go to a per-profile folder. Windows: Mod Organizer 2's usvfs (GPL-3.0) loaded into the game process, never for games with anti-cheat, which keep mods off. Steam games get the same layer through a launch option that starts the game through Patina.
+- Nexus Mods: Patina registers as a Nexus application (the owner applies to Nexus support for an SSO slug, set at build time). Until then, Nexus mods are links only. Personal API keys are not used: Nexus allows them for testing and personal use only.
+- Modpacks: new Depot routes publish modpacks with their mod list, load order and config files; ratings and comments. Mods are referenced by source (mod.io or Nexus id, file id, version, hash) and each person downloads them from the source with their own account. The Depot never stores mod files.
+
+Consequences: mods apply only when Patina starts the game (directly or through the Steam launch option). The usvfs DLL needs the Windows SDK and is built in CI only.
