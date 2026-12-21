@@ -68,6 +68,14 @@ impl SteamSource {
         &self.root
     }
 
+    /// The 64-bit id of the account that signed in last, for its
+    /// achievements. Only ids and the `MostRecent` flag are read from
+    /// `config/loginusers.vdf`; names are left alone.
+    pub fn most_recent_account(&self) -> Option<String> {
+        let text = read_to_string(&self.root.join("config").join("loginusers.vdf")).ok()?;
+        most_recent_account_in(&text)
+    }
+
     /// Every Steam library folder, the main one first.
     pub fn library_paths(&self) -> Result<Vec<PathBuf>, ImportError> {
         let path = self.root.join("steamapps").join("libraryfolders.vdf");
@@ -289,6 +297,21 @@ fn candidate_roots() -> Vec<PathBuf> {
     roots
 }
 
+/// The id flagged `MostRecent`, else the only account.
+fn most_recent_account_in(text: &str) -> Option<String> {
+    let root = vdf::parse(text).ok()?;
+    let users = root.get("users")?.entries();
+    let is_account_id = |id: &str| id.len() == 17 && id.bytes().all(|byte| byte.is_ascii_digit());
+    let recent = users
+        .iter()
+        .find(|(id, user)| is_account_id(id) && user.str_at("MostRecent") == Some("1"))
+        .or_else(|| match users {
+            [only] if is_account_id(&only.0) => Some(only),
+            _ => None,
+        })?;
+    Some(recent.0.clone())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -437,5 +460,35 @@ mod tests {
         let steam = SteamSource::at("/nonexistent/steam");
         assert!(matches!(steam.scan(), Err(ImportError::Io { .. })));
         assert!(steam.playtime().is_empty());
+    }
+
+    #[test]
+    fn finds_the_most_recent_account() {
+        let text = r#""users"
+{
+    "76561197960287930"
+    {
+        "AccountName"   "first"
+        "MostRecent"    "0"
+    }
+    "76561197960287931"
+    {
+        "AccountName"   "second"
+        "MostRecent"    "1"
+    }
+}"#;
+        assert_eq!(
+            most_recent_account_in(text).as_deref(),
+            Some("76561197960287931")
+        );
+        let single = "\"users\" { \"76561197960287930\" { \"MostRecent\" \"0\" } }";
+        assert_eq!(
+            most_recent_account_in(single).as_deref(),
+            Some("76561197960287930")
+        );
+        assert_eq!(
+            most_recent_account_in("\"users\" { \"../x\" { \"MostRecent\" \"1\" } }"),
+            None
+        );
     }
 }
