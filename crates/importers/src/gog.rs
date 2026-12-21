@@ -7,14 +7,12 @@
 
 use std::path::{Path, PathBuf};
 
-use patina_core::game::{GameMetadata, Store};
-use patina_core::platform::Platform;
+use patina_core::game::Store;
 use serde::Deserialize;
 
 use crate::heroic::{Heroic, HeroicGame, HeroicRunner};
 use crate::{
-    Artwork, ImportError, ImportedGame, LaunchTarget, LibrarySource, join_store_path,
-    split_arguments,
+    ImportError, ImportedGame, LaunchTarget, LibrarySource, join_store_path, split_arguments,
 };
 
 #[derive(Debug, Clone, Default)]
@@ -113,7 +111,8 @@ impl GogSource {
         Some(ImportedGame {
             is_installed: launch.is_some(),
             launch,
-            ..gog_game(info.game_id, info.name, Some(folder.to_path_buf()))
+            install_path: Some(folder.to_path_buf()),
+            ..ImportedGame::pc(Store::Gog, info.game_id, info.name)
         })
     }
 
@@ -126,32 +125,9 @@ impl GogSource {
             launch,
             size_bytes: game.size_bytes,
             version: game.version,
-            ..gog_game(
-                game.app_name,
-                game.title,
-                game.install_path.filter(|_| is_installed),
-            )
+            install_path: game.install_path.filter(|_| is_installed),
+            ..ImportedGame::pc(Store::Gog, game.app_name, game.title)
         }
-    }
-}
-
-fn gog_game(game_id: String, title: String, install_path: Option<PathBuf>) -> ImportedGame {
-    ImportedGame {
-        store: Store::Gog,
-        external_id: game_id,
-        title,
-        platform: Platform::Pc,
-        is_installed: false,
-        install_path,
-        size_bytes: None,
-        playtime_minutes: 0,
-        last_played: None,
-        launch: None,
-        artwork: Artwork::default(),
-        metadata: GameMetadata::default(),
-        version: None,
-        file_format: None,
-        serial: None,
     }
 }
 
@@ -168,16 +144,7 @@ impl LibrarySource for GogSource {
             .collect();
         if let Some(heroic) = &self.heroic {
             for game in heroic.gog_games()? {
-                let game = Self::heroic_game(game);
-                match games
-                    .iter_mut()
-                    .find(|known| known.external_id == game.external_id)
-                {
-                    // Owned in Heroic and installed with Galaxy: one copy.
-                    Some(known) if known.is_installed || !game.is_installed => {}
-                    Some(known) => *known = game,
-                    None => games.push(game),
-                }
+                crate::add_store_game(&mut games, Self::heroic_game(game));
             }
         }
         Ok(games)

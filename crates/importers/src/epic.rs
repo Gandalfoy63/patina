@@ -7,12 +7,11 @@
 
 use std::path::{Path, PathBuf};
 
-use patina_core::game::{GameMetadata, Store};
-use patina_core::platform::Platform;
+use patina_core::game::Store;
 use serde::Deserialize;
 
 use crate::heroic::{self, Heroic, HeroicGame, HeroicRunner};
-use crate::{Artwork, ImportError, ImportedGame, LaunchTarget, LibrarySource, find_on_path};
+use crate::{ImportError, ImportedGame, LaunchTarget, LibrarySource, find_on_path};
 
 /// Epic launcher categories for something that is not a game.
 const NON_GAME_CATEGORIES: &[&str] = &["engines", "plugins", "digitalextras", "addons"];
@@ -178,7 +177,11 @@ fn launcher_game(manifest: LauncherManifest) -> Option<ImportedGame> {
         size_bytes: manifest.install_size,
         version: manifest.app_version_string,
         launch,
-        ..epic_game(manifest.app_name, manifest.display_name.trim().to_owned())
+        ..ImportedGame::pc(
+            Store::Epic,
+            manifest.app_name,
+            manifest.display_name.trim().to_owned(),
+        )
     })
 }
 
@@ -190,39 +193,7 @@ fn from_heroic_game(game: HeroicGame, launch: Option<LaunchTarget>) -> ImportedG
         size_bytes: game.size_bytes,
         version: game.version,
         install_path: game.install_path.filter(|_| is_installed),
-        ..epic_game(game.app_name, game.title)
-    }
-}
-
-fn epic_game(app_name: String, title: String) -> ImportedGame {
-    ImportedGame {
-        store: Store::Epic,
-        external_id: app_name,
-        title,
-        platform: Platform::Pc,
-        is_installed: false,
-        install_path: None,
-        size_bytes: None,
-        playtime_minutes: 0,
-        last_played: None,
-        launch: None,
-        artwork: Artwork::default(),
-        metadata: GameMetadata::default(),
-        version: None,
-        file_format: None,
-        serial: None,
-    }
-}
-
-/// Adds `game` unless an installed copy is already listed.
-fn add(games: &mut Vec<ImportedGame>, game: ImportedGame) {
-    match games
-        .iter_mut()
-        .find(|known| known.external_id == game.external_id)
-    {
-        Some(known) if known.is_installed || !game.is_installed => {}
-        Some(known) => *known = game,
-        None => games.push(game),
+        ..ImportedGame::pc(Store::Epic, game.app_name, game.title)
     }
 }
 
@@ -235,19 +206,19 @@ impl LibrarySource for EpicSource {
         let mut games = Vec::new();
         if let Some(folder) = &self.manifests {
             for game in Self::launcher_games(folder) {
-                add(&mut games, game);
+                crate::add_store_game(&mut games, game);
             }
         }
         if let Some(folder) = &self.legendary {
             for game in Self::legendary_games(folder)? {
-                add(&mut games, game);
+                crate::add_store_game(&mut games, game);
             }
         }
         if let Some(heroic) = &self.heroic {
             for game in heroic.epic_games()? {
                 let launch =
                     LaunchTarget::Uri(Heroic::launch_uri(HeroicRunner::Legendary, &game.app_name));
-                add(&mut games, from_heroic_game(game, Some(launch)));
+                crate::add_store_game(&mut games, from_heroic_game(game, Some(launch)));
             }
         }
         Ok(games)

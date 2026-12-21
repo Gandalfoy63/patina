@@ -8,11 +8,10 @@ use std::collections::HashSet;
 use std::path::PathBuf;
 use std::time::Duration;
 
-use patina_core::game::{GameMetadata, Store};
-use patina_core::platform::Platform;
+use patina_core::game::Store;
 use rusqlite::{Connection, OpenFlags};
 
-use crate::{Artwork, ImportError, ImportedGame, LaunchTarget, LibrarySource};
+use crate::{ImportError, ImportedGame, LaunchTarget, LibrarySource};
 
 /// How long to wait when the itch app is writing to its database.
 const BUSY_TIMEOUT: Duration = Duration::from_secs(2);
@@ -124,7 +123,11 @@ impl ItchSource {
                 continue;
             };
             if is_game(classification.as_deref()) {
-                games.push(itch_game(game_id, title.trim().to_owned()));
+                games.push(ImportedGame::pc(
+                    Store::Itch,
+                    game_id.to_string(),
+                    title.trim().to_owned(),
+                ));
             }
         }
         Ok(games)
@@ -183,33 +186,17 @@ impl Cave {
                 .last_touched_at
                 .as_deref()
                 .and_then(patina_core::dates::parse_iso_datetime),
-            ..itch_game(self.game_id, title.trim().to_owned())
+            ..ImportedGame::pc(
+                Store::Itch,
+                self.game_id.to_string(),
+                title.trim().to_owned(),
+            )
         }
     }
 }
 
 fn is_game(classification: Option<&str>) -> bool {
     classification.is_none_or(|classification| GAME_CLASSIFICATIONS.contains(&classification))
-}
-
-fn itch_game(game_id: i64, title: String) -> ImportedGame {
-    ImportedGame {
-        store: Store::Itch,
-        external_id: game_id.to_string(),
-        title,
-        platform: Platform::Pc,
-        is_installed: false,
-        install_path: None,
-        size_bytes: None,
-        playtime_minutes: 0,
-        last_played: None,
-        launch: None,
-        artwork: Artwork::default(),
-        metadata: GameMetadata::default(),
-        version: None,
-        file_format: None,
-        serial: None,
-    }
 }
 
 impl LibrarySource for ItchSource {

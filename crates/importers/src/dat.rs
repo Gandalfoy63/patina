@@ -123,15 +123,9 @@ pub fn parse(reader: impl BufRead) -> Result<Dat, DatError> {
             Event::End(_) => parser.close(),
             Event::Text(content) => parser.text.push_str(&content.xml10_content()),
             Event::GeneralRef(reference) => {
-                let name: &str = &reference;
-                parser.text.push_str(match name {
-                    "amp" => "&",
-                    "lt" => "<",
-                    "gt" => ">",
-                    "quot" => "\"",
-                    "apos" => "'",
-                    _ => "",
-                });
+                parser
+                    .text
+                    .push_str(&crate::xml::resolve_reference(&reference));
             }
             Event::Eof => break,
             _ => {}

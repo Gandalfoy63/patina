@@ -1,0 +1,24 @@
+{
+  "library": [
+    {
+      "runner": "nile",
+      "app_name": "amzn1.adg.product.1111",
+      "title": "Wheels of Aurelia",
+      "art_cover": "",
+      "art_square": "",
+      "install": {},
+      "is_installed": true,
+      "canRunOffline": true
+    },
+    {
+      "runner": "nile",
+      "app_name": "amzn1.adg.product.2222",
+      "title": "Tales of the Neon Sea",
+      "art_cover": "",
+      "art_square": "",
+      "install": {},
+      "is_installed": false,
+      "canRunOffline": true
+    }
+  ]
+}

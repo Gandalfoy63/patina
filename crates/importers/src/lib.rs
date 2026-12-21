@@ -3,8 +3,11 @@
 //! Scans read files synchronously: callers on an async runtime run them in
 //! `spawn_blocking`.
 
+pub mod amazon;
 pub mod archive;
+pub mod battlenet;
 pub mod dat;
+pub mod ea;
 pub mod epic;
 pub mod gog;
 pub mod hashing;
@@ -14,7 +17,11 @@ pub mod library_folder;
 pub mod rom_detect;
 pub mod rom_folder;
 pub mod steam;
+pub mod ubisoft;
+pub mod uninstall;
 pub mod vdf;
+pub mod xbox;
+pub mod xml;
 
 use std::path::PathBuf;
 
@@ -43,6 +50,29 @@ pub struct ImportedGame {
     pub file_format: Option<String>,
     /// A disc serial (`SLUS-20312`) or Switch title id, when known.
     pub serial: Option<String>,
+}
+
+impl ImportedGame {
+    /// A PC game from `store`, not installed, with nothing else known yet.
+    pub fn pc(store: Store, external_id: impl Into<String>, title: impl Into<String>) -> Self {
+        Self {
+            store,
+            external_id: external_id.into(),
+            title: title.into(),
+            platform: Platform::Pc,
+            is_installed: false,
+            install_path: None,
+            size_bytes: None,
+            playtime_minutes: 0,
+            last_played: None,
+            launch: None,
+            artwork: Artwork::default(),
+            metadata: GameMetadata::default(),
+            version: None,
+            file_format: None,
+            serial: None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -98,6 +128,61 @@ pub fn find_on_path(name: &str) -> Option<PathBuf> {
         .find(|candidate| candidate.is_file())
 }
 
+/// A store app found on this computer, with where it was found.
+pub struct DetectedSource {
+    pub location: String,
+    pub source: Box<dyn LibrarySource + Send>,
+}
+
+/// Every store app on this computer besides Steam, in the order the spec
+/// lists them: GOG, Epic, itch.io, EA, Ubisoft, Battle.net, Xbox, Amazon.
+pub fn detect_other_stores() -> Vec<DetectedSource> {
+    fn found<S: LibrarySource + Send + 'static>(
+        source: Option<S>,
+        location: impl Fn(&S) -> String,
+    ) -> Option<DetectedSource> {
+        source.map(|source| DetectedSource {
+            location: location(&source),
+            source: Box::new(source),
+        })
+    }
+    [
+        found(gog::GogSource::detect(), gog::GogSource::location),
+        found(epic::EpicSource::detect(), epic::EpicSource::location),
+        found(itch::ItchSource::detect(), itch::ItchSource::location),
+        found(ea::EaSource::detect(), ea::EaSource::location),
+        found(
+            ubisoft::UbisoftSource::detect(),
+            ubisoft::UbisoftSource::location,
+        ),
+        found(
+            battlenet::BattlenetSource::detect(),
+            battlenet::BattlenetSource::location,
+        ),
+        found(xbox::XboxSource::detect(), xbox::XboxSource::location),
+        found(
+            amazon::AmazonSource::detect(),
+            amazon::AmazonSource::location,
+        ),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
+}
+
+/// Adds `game` to a store's list unless a copy with the same id is already
+/// there; an installed copy wins over an owned one.
+fn add_store_game(games: &mut Vec<ImportedGame>, game: ImportedGame) {
+    match games
+        .iter_mut()
+        .find(|known| known.external_id == game.external_id)
+    {
+        Some(known) if known.is_installed || !game.is_installed => {}
+        Some(known) => *known = game,
+        None => games.push(game),
+    }
+}
+
 /// The link that opens a store's own app on a game the user owns but has
 /// not installed: Steam, Heroic (GOG and Epic) or the itch app. `None` for
 /// stores without one.
@@ -118,6 +203,10 @@ pub fn store_install_uri(store: Store, external_id: &str) -> Option<String> {
         )),
         Store::Epic => Some(heroic::Heroic::launch_uri(
             heroic::HeroicRunner::Legendary,
+            external_id,
+        )),
+        Store::Amazon => Some(heroic::Heroic::launch_uri(
+            heroic::HeroicRunner::Nile,
             external_id,
         )),
         Store::Itch => Some(format!("itch://games/{external_id}")),

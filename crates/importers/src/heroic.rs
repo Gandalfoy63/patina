@@ -1,7 +1,8 @@
-//! Heroic Games Launcher: the GOG and Epic (legendary) games it knows,
-//! installed or only owned. Read from its own cache and install lists, so it
-//! works offline and never touches its login files (`gog_store/auth.json`,
-//! `legendaryConfig/legendary/user.json`).
+//! Heroic Games Launcher: the GOG, Epic (legendary) and Amazon (nile) games
+//! it knows, installed or only owned. Read from its own cache and install
+//! lists, so it works offline and never touches its login files
+//! (`gog_store/auth.json`, `legendaryConfig/legendary/user.json`,
+//! `nile_config/nile/user.json` and `current_user.json`).
 //!
 //! Games are launched through Heroic (`heroic://launch`), which keeps its
 //! own Wine prefix, cloud saves and Epic login.
@@ -36,6 +37,7 @@ impl HeroicGame {
 pub enum HeroicRunner {
     Gog,
     Legendary,
+    Nile,
 }
 
 impl HeroicRunner {
@@ -43,6 +45,7 @@ impl HeroicRunner {
         match self {
             Self::Gog => "gog",
             Self::Legendary => "legendary",
+            Self::Nile => "nile",
         }
     }
 }
@@ -93,6 +96,17 @@ struct GogInstall {
     install_size_bytes: Option<u64>,
     #[serde(rename = "is_dlc", default)]
     is_dlc: bool,
+}
+
+/// One entry of nile's `installed.json`, a list.
+#[derive(Deserialize)]
+struct NileInstall {
+    id: String,
+    path: String,
+    #[serde(default)]
+    version: Option<String>,
+    #[serde(default)]
+    size: Option<u64>,
 }
 
 /// One entry of legendary's `installed.json`.
@@ -186,6 +200,30 @@ impl Heroic {
         Ok(merge(library, installs))
     }
 
+    /// Amazon games, installed through Heroic's own nile.
+    pub fn amazon_games(&self) -> Result<Vec<HeroicGame>, ImportError> {
+        let library = self.library("nile_library.json")?;
+        let installed: Option<Vec<NileInstall>> =
+            read_json(&self.root.join("nile_config/nile/installed.json"))?;
+        let installs = installed
+            .unwrap_or_default()
+            .into_iter()
+            .map(|install| {
+                (
+                    install.id,
+                    HeroicGame {
+                        app_name: String::new(),
+                        title: String::new(),
+                        install_path: Some(PathBuf::from(install.path)),
+                        version: install.version,
+                        size_bytes: install.size,
+                    },
+                )
+            })
+            .collect();
+        Ok(merge(library, installs))
+    }
+
     fn library(&self, file_name: &str) -> Result<Vec<HeroicGame>, ImportError> {
         let cache: Option<LibraryCache> =
             read_json(&self.root.join("store_cache").join(file_name))?;
@@ -265,12 +303,18 @@ pub(crate) mod tests {
         let temp = tempfile::tempdir().expect("temp dir");
         let root = temp.path().join("heroic");
         let games = temp.path().join("Games");
-        for folder in ["Heroic/Beneath a Steel Sky", "Heroic/Celeste"] {
+        for folder in [
+            "Heroic/Beneath a Steel Sky",
+            "Heroic/Celeste",
+            "Heroic/Wheels",
+        ] {
             std::fs::create_dir_all(games.join(folder)).expect("game folder");
         }
         for file in [
             "store_cache/gog_library.json",
             "store_cache/legendary_library.json",
+            "store_cache/nile_library.json",
+            "nile_config/nile/installed.json",
             "gog_store/installed.json",
             "legendaryConfig/legendary/installed.json",
         ] {
@@ -310,6 +354,30 @@ pub(crate) mod tests {
         assert_eq!(names, [("Salt", true), ("Fortnite", false)]);
         assert_eq!(games[0].title, "Celeste");
         assert_eq!(games[0].size_bytes, Some(1_234_567_890));
+    }
+
+    #[test]
+    fn lists_amazon_games_with_their_installs() {
+        let (_temp, heroic) = fixture();
+        let games = heroic.amazon_games().unwrap();
+        let names: Vec<(&str, &str, bool)> = games
+            .iter()
+            .map(|game| {
+                (
+                    game.app_name.as_str(),
+                    game.title.as_str(),
+                    game.is_installed(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            names,
+            [
+                ("amzn1.adg.product.1111", "Wheels of Aurelia", true),
+                ("amzn1.adg.product.2222", "Tales of the Neon Sea", false),
+            ]
+        );
+        assert_eq!(games[0].size_bytes, Some(2_000_000_000));
     }
 
     #[test]
