@@ -223,6 +223,18 @@ Events are scheduled game nights in a group (`GroupEvent`). Any member plans one
 
 Live events: `group_changed` (`group_id`, `is_new_message`) to every member when members, games, the group or its messages change, and to a person removed or whose invite was cancelled; `group_invite_received` (`group_id`) to the invited person.
 
+## Progress and leaderboards
+
+Launchers report progress for leaderboards, challenges and recaps. Types are in `crates/core/src/progress.rs`. Only unlocks from store-tracked lists (Steam, RetroAchievements) are sent, never self-reported ones, and nothing while tracking is paused. Reports merge: a game keeps its earliest unlock and beaten dates, so a launcher splits a large library into several reports of at most 48 KiB (`split_report`), splitting one game's unlocks when needed.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `PUT /social/progress` | `ProgressReport` (`games`: `game`, `achievements_total`, `unlocked` with `source`, `api_name`, `title`, `unlocked_at` and RetroAchievements `points` up to 1000, `beaten_at`) | `204`. `422` for more unlocks than achievements, or an invalid entry. An unlock dated in the future counts from now |
+| `GET /social/leaderboard?game_key=&metric=&period=` | | `Leaderboard` for one game across the Depot |
+| `GET /social/groups/{id}/leaderboard?metric=&period=` | | `Leaderboard` of the group's members, all games. Members |
+
+`metric` is `playtime` (minutes from the play sessions the Depot saw), `achievements` (unlocks) or `retro_points`; `period` is `week` (7 days), `month` (30 days) or `all`. Entries are best first, 50 at most, and equal values share a rank. A person appears only when their stats visibility allows the viewer, and their hidden games never count.
+
 ## Game invites
 
 A person invites up to 8 friends to a game, optionally with where they host netplay. The Depot only passes the invite: the game goes straight between the two computers, on their network or a VPN. Types are in `crates/core/src/netplay.rs`. An invite waits 30 minutes.
