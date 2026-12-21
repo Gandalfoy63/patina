@@ -10,7 +10,7 @@ Runs on Windows, Linux and the Steam Deck. Licensed under GPL-3.0.
 
 ## Status
 
-Early development. The workspace, tooling and CI are set up; milestone 1 (library, Steam import, game page, launching) is next.
+Early development. Milestones 1 to 3 are done: the library with Steam import, game pages and launching; metadata, ROM folders and emulators; Discover with taste profiles, profiles and stats. Milestone 4 (the Depot: accounts, client keys, game hosting and downloads to the launcher) is next.
 
 ## Build and run
 
@@ -20,13 +20,19 @@ Requirements: Rust (the version in `rust-toolchain.toml` installs itself through
 pnpm install
 git config core.hooksPath .githooks   # gitleaks pre-commit hook
 
-pnpm launcher                         # launcher in development mode
-pnpm launcher:build                   # release build and installers
+scripts/launch.sh                     # launcher in development mode (hot reload)
+scripts/launch.sh --release           # optimized launcher, rebuilt when the sources changed
 
 PATINA_DEPOT_BIND_ADDR=127.0.0.1:8787 cargo run -p patina-provider   # the Depot
 ```
 
 The Depot reads its configuration from the environment. `.env.example` lists every variable.
+
+## Releases
+
+`scripts/release.sh 0.2.0` sets the version in the root `Cargo.toml`, runs every check below, builds the installer for this platform (AppImage on Linux, NSIS setup on Windows) into `release/v0.2.0/` with a `SHA256SUMS` file, then commits and tags `v0.2.0`. It never pushes. `git push origin main v0.2.0` starts the release workflow, which builds Linux and Windows and attaches both installers to a draft GitHub release; publishing the draft is a manual step.
+
+`scripts/release.sh --build-only` checks and builds the current version without committing or tagging.
 
 ## Checks
 
