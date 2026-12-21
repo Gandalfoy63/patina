@@ -32,6 +32,27 @@
   --green-500: oklch(0.56 0.15 138);
   --green-600: oklch(0.5 0.13 140);
 
+  /*
+   * Big Picture (10-foot) set. Everything is rem based, so the root size
+   * scales the whole layout: body text-sm is about 24 px at 1920 x 1080 and
+   * 16 px at 1280 x 800, times the viewing distance.
+   */
+  --ten-foot-root-by-width: 1.427vw;
+  --ten-foot-root-by-height: 2.54vh;
+  --ten-foot-distance-near: 0.85;
+  --ten-foot-distance-normal: 1;
+  --ten-foot-distance-far: 1.2;
+  --ten-foot-focus-width: 0.15rem;
+  /* Hero art pans this far and this slowly; transform only. */
+  --ten-foot-pan-distance: 3%;
+  --ten-foot-pan-duration: 40s;
+
+  /* Platform accents for Big Picture shelves and game pages: same lightness as the sky accent, so on-accent text and focus stay readable. Never green, which is Play. */
+  --platform-nintendo: oklch(0.77 0.12 15);
+  --platform-playstation: oklch(0.77 0.11 265);
+  --platform-xbox: oklch(0.79 0.1 190);
+  --platform-sega: oklch(0.77 0.11 295);
+
   --duration-fast: 100ms;
   --duration-base: 150ms;
   --duration-slow: 250ms;
@@ -126,6 +147,58 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+
+  :root[data-ten-foot] {
+    --ten-foot-distance: var(--ten-foot-distance-normal);
+    font-size: calc(
+      var(--ten-foot-distance) *
+      min(var(--ten-foot-root-by-width), var(--ten-foot-root-by-height))
+    );
+  }
+
+  :root[data-ten-foot][data-distance="near"] {
+    --ten-foot-distance: var(--ten-foot-distance-near);
+  }
+
+  :root[data-ten-foot][data-distance="far"] {
+    --ten-foot-distance: var(--ten-foot-distance-far);
+  }
+
+  [data-platform-family="nintendo"] {
+    --color-accent: var(--platform-nintendo);
+    --color-focus: var(--platform-nintendo);
+  }
+
+  [data-platform-family="playstation"] {
+    --color-accent: var(--platform-playstation);
+    --color-focus: var(--platform-playstation);
+  }
+
+  [data-platform-family="xbox"] {
+    --color-accent: var(--platform-xbox);
+    --color-focus: var(--platform-xbox);
+  }
+
+  [data-platform-family="sega"] {
+    --color-accent: var(--platform-sega);
+    --color-focus: var(--platform-sega);
+  }
+
+  @keyframes ten-foot-pan {
+    from {
+      transform: scale(1.08) translateX(calc(var(--ten-foot-pan-distance) * -1));
+    }
+    to {
+      transform: scale(1.08) translateX(var(--ten-foot-pan-distance));
+    }
+  }
+
+  /* biome-ignore-start lint/complexity/noImportantStyles: the 10-foot focus ring must beat each component's thinner ring */
+  :root[data-ten-foot] :focus-visible {
+    outline: var(--ten-foot-focus-width) solid var(--color-focus) !important;
+    outline-offset: var(--ten-foot-focus-width) !important;
+  }
+  /* biome-ignore-end lint/complexity/noImportantStyles: the 10-foot focus ring must beat each component's thinner ring */
 
   /* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must beat every component transition */
   @media (prefers-reduced-motion: reduce) {

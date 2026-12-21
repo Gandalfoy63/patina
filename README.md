@@ -42,6 +42,13 @@ Open `https://<address>:8787/admin/` and sign in. The certificate is self-signed
 
 The container runs as a non-root user with a read-only root file system; the database and certificate live in the `depot-data` volume. Never put secrets in `compose.yaml`: TLS files for public mode come from Docker secrets (`PATINA_DEPOT_TLS_CERT_FILE`, `PATINA_DEPOT_TLS_KEY_FILE`).
 
+## Big Picture, the Linux session and the Steam Deck
+
+Big Picture is Patina full screen for a TV or a handheld, driven by a controller. Open it from the TV button in the top bar, the controller's Home button, or `patina --big-picture`.
+
+- **Linux session**: install gamescope, then Settings > Big Picture > **Install session**. The login screen then offers a Patina session; **Switch to desktop** in its power menu goes back to your desktop.
+- **Steam Deck**: download the AppImage in Desktop Mode, make it executable, start it, then Settings > Big Picture > **Add to the app menu**. In Steam choose **Add a non-Steam game**, pick **Patina Big Picture**, and start it from Game Mode.
+
 ## Releases
 
 `scripts/release.sh 0.2.0` sets the version in the root `Cargo.toml`, runs every check below, builds the installer for this platform (AppImage on Linux, NSIS setup on Windows) into `release/v0.2.0/` with a `SHA256SUMS` file, then commits and tags `v0.2.0`. It never pushes. `git push origin main v0.2.0` starts the release workflow, which builds Linux and Windows and attaches both installers to a draft GitHub release; publishing the draft is a manual step.
