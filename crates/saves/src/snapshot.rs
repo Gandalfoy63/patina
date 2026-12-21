@@ -214,6 +214,7 @@ Hades:
             home: root.join("home"),
             xdg_data: None,
             xdg_config: None,
+            emulator_data: None,
             windows: Some(WindowsFolders::in_prefix(
                 &root.join("drive_c"),
                 "steamuser",

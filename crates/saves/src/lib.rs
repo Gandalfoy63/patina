@@ -5,6 +5,7 @@
 //! Everything here reads and writes files synchronously: callers on an async
 //! runtime run it in `spawn_blocking`.
 
+pub mod emulator;
 pub mod manifest;
 pub mod resolve;
 pub mod snapshot;

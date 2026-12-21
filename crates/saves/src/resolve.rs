@@ -86,6 +86,8 @@ pub struct SaveContext {
     pub home: PathBuf,
     pub xdg_data: Option<PathBuf>,
     pub xdg_config: Option<PathBuf>,
+    /// The data folder of the emulator a console game runs in.
+    pub emulator_data: Option<PathBuf>,
     pub windows: Option<WindowsFolders>,
     pub user_name: String,
 }
@@ -113,6 +115,7 @@ const PLACEHOLDERS: &[&str] = &[
     "<winDir>",
     "<xdgData>",
     "<xdgConfig>",
+    "<emulatorData>",
 ];
 
 impl SaveContext {
@@ -135,6 +138,7 @@ impl SaveContext {
             "<winDir>" => windows.map(|folders| folders.windows.clone()),
             "<xdgData>" => self.xdg_data.clone(),
             "<xdgConfig>" => self.xdg_config.clone(),
+            "<emulatorData>" => self.emulator_data.clone(),
             _ => None,
         }
     }
@@ -314,6 +318,7 @@ mod tests {
             home: temp.join("home"),
             xdg_data: Some(temp.join("home/.local/share")),
             xdg_config: Some(temp.join("home/.config")),
+            emulator_data: None,
             windows: Some(WindowsFolders::in_prefix(&drive_c, "steamuser")),
             user_name: "max".to_owned(),
         }
