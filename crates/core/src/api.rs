@@ -6,6 +6,12 @@ use ts_rs::TS;
 use crate::manifest::{LaunchManifest, SetupManifest};
 use crate::platform::Platform;
 
+/// The mDNS service a Depot in LAN mode announces.
+pub const DEPOT_MDNS_SERVICE: &str = "_patina-depot._tcp.local.";
+/// TXT key holding the SHA-256 fingerprint of the Depot's certificate, so a
+/// launcher finds its own Depot again after an address change.
+pub const DEPOT_MDNS_FINGERPRINT_KEY: &str = "fp";
+
 /// Stable, machine-readable error codes returned by the Depot API.
 ///
 /// The launcher branches on the code, never on the message text.
