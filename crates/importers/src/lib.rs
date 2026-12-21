@@ -3,6 +3,7 @@
 //! Scans read files synchronously: callers on an async runtime run them in
 //! `spawn_blocking`.
 
+pub mod archive;
 pub mod dat;
 pub mod hashing;
 pub mod library_folder;
