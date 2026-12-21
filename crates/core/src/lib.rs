@@ -13,6 +13,7 @@ pub mod feed;
 pub mod game;
 pub mod lan;
 pub mod manifest;
+pub mod netplay;
 pub mod platform;
 pub mod requests;
 pub mod saves;

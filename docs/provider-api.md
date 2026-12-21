@@ -77,6 +77,7 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 | `friend_request_received` | `user_id` | The person asked, when someone sends them a friend request |
 | `feed_changed` | | Everyone, when an entry, reaction, comment or review is added or removed. The launcher refetches the feed and reviews |
 | `chat_changed` | `user_id`, `is_new_message` | Both people of a conversation, when a message is sent, read or deleted, or one blocks the other. `user_id` is the other person; `is_new_message` is true for the recipient of a new message |
+| `invite_received` | `invite_id` | The person invited, when a friend invites them to a game. The launcher reads it through `GET /social/invites` |
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
 
@@ -164,6 +165,16 @@ Direct messages between friends. Types are in `crates/core/src/chat.rs`. The own
 | `DELETE /chat/messages/{id}` | | `204`: the sender empties the message, which keeps its place as deleted. `403` for the recipient |
 | `POST /chat/messages/{id}/report` | | `204`: the recipient reports it to the owner. `404` for anyone else |
 | `PUT /chat/blocks/{user_id}` | `BlockUpdate` (`is_blocked`) | `204`. Blocking stops messages both ways |
+
+## Game invites
+
+A person invites up to 8 friends to a game, optionally with where they host netplay. The Depot only passes the invite: the game goes straight between the two computers, on their network or a VPN. Types are in `crates/core/src/netplay.rs`. An invite waits 30 minutes.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/invites` | | `GameInvite[]` waiting for this person, newest first. Invites from someone no longer a friend, or blocked either way, are left out |
+| `POST /social/invites` | `NewInvite` (`to_user_ids`, `game`, optional `netplay` with an IP `address` and a `port` of at least 1024) | `201`. `422` for an address that is loopback, link-local, multicast or otherwise unreachable. `404` for an unknown or disabled person, `409` unless every one is a friend not blocked either way. `429` past 30 invites in 10 minutes. A new invite for the same game replaces the waiting one |
+| `DELETE /social/invites/{id}` | | `204`: the recipient accepts or declines, or the sender cancels. `404` for anyone else |
 
 ## Requests
 

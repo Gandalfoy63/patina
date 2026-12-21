@@ -40,6 +40,11 @@ pub enum LiveEvent {
         /// A new message from them, worth a notification.
         is_new_message: bool,
     },
+    /// A friend invited this person to play.
+    InviteReceived {
+        #[ts(type = "number")]
+        invite_id: i64,
+    },
     /// Someone sent this person a friend request.
     FriendRequestReceived {
         #[ts(type = "number")]
