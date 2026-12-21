@@ -85,3 +85,11 @@ Choice:
 - **Access modes** are enforced on every connection by the peer address: LAN accepts private, link-local and loopback addresses and announces itself by mDNS; Tailscale accepts tailnet addresses (100.64.0.0/10, fd7a:115c:a1e0::/48) and loopback; public accepts any address with stricter rate limits.
 - **Checksums**: BLAKE3 per file, as the `.patina/game.json` manifest already records.
 Why: the owner chose a password and sent keys. A command-line owner reset avoids a web setup race; pinning keeps LAN and tailnet Depots on HTTPS without a certificate authority.
+
+## 2026-12-21: Depot builds and system files
+
+Context: milestone 5 adds build detection, updates and Depot system files (Switch keys and firmware, PlayStation 2 BIOS). Both touch the Depot's storage layout and authorization.
+Choice:
+- **Builds** (owner's choice): a new build of a hosted game becomes the current one, and the previous build stays downloadable until the owner deletes it in the admin UI. Players can roll back, and delta updates (milestone 8) can be computed from it. Each build is its own folder in the usual layout, `<storage>/<platform>/<format>/<game>/` for the first one and a version folder beside it for later ones, tied together by the game id in `.patina/game.json`.
+- **System files** (owner's choice): a person may download a platform's system files when they can see at least one game for that platform; people who see all games get all of them. They live under `<storage>/<platform>/system/<kind>/`, are never listed to anyone else, and the launcher installs them only into the emulator folder that needs them.
+Why: rollback and later deltas are worth the disk space, and system files only matter to people who can play the platform, so a separate permission would be one more thing to forget.
