@@ -1,0 +1,25 @@
+{
+  "library": [
+    {
+      "runner": "legendary",
+      "app_name": "Salt",
+      "title": "Celeste",
+      "namespace": "2a1d2fe5f7d04b8e9e3e0f8d0a5b2c1d",
+      "art_cover": "",
+      "art_square": "",
+      "install": {},
+      "is_installed": true,
+      "canRunOffline": true
+    },
+    {
+      "runner": "legendary",
+      "app_name": "Fortnite",
+      "title": "Fortnite",
+      "art_cover": "",
+      "art_square": "",
+      "install": {},
+      "is_installed": false,
+      "canRunOffline": false
+    }
+  ]
+}

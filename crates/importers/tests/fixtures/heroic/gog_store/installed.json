@@ -1,0 +1,18 @@
+{
+  "installed": [
+    {
+      "platform": "windows",
+      "executable": "",
+      "install_path": "@GAMES@/Heroic/Beneath a Steel Sky",
+      "install_size": "70.00 MiB",
+      "install_size_bytes": 73400320,
+      "is_dlc": false,
+      "version": "1.0",
+      "appName": "1207658695",
+      "installedDLCs": [],
+      "language": "en-US",
+      "versionEtag": "\"abc\"",
+      "buildId": "51830547474470466"
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "games": [
+    {
+      "runner": "gog",
+      "app_name": "1207658695",
+      "title": "Beneath a Steel Sky",
+      "art_cover": "https://images.gog.com/example_cover.jpg",
+      "art_square": "https://images.gog.com/example_square.jpg",
+      "install": {},
+      "is_installed": true,
+      "canRunOffline": true
+    },
+    {
+      "runner": "gog",
+      "app_name": "1453375253",
+      "title": "Stardew Valley",
+      "art_cover": "",
+      "art_square": "",
+      "install": {},
+      "is_installed": false,
+      "canRunOffline": true
+    },
+    {
+      "runner": "gog",
+      "app_name": "1999999999",
+      "title": "Stardew Valley Soundtrack",
+      "art_cover": "",
+      "art_square": "",
+      "install": { "is_dlc": true },
+      "is_installed": false,
+      "canRunOffline": true
+    }
+  ],
+  "__timestamp.games": "2026-12-01T10:00:00.000Z"
+}

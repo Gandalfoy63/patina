@@ -6,6 +6,7 @@
 
 pub mod acquisition;
 pub mod api;
+pub mod dates;
 pub mod events;
 pub mod game;
 pub mod manifest;
