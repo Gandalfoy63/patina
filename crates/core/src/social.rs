@@ -218,15 +218,18 @@ pub fn is_valid_text(text: &str, max_characters: usize, allows_lines: bool) -> b
 
 pub fn is_valid_presence(report: &PresenceReport) -> bool {
     match (&report.state, &report.game) {
-        (PresenceState::Playing, Some(game)) => {
-            crate::saves::is_valid_game_key(&game.game_key)
-                && !game.title.trim().is_empty()
-                && is_valid_text(&game.title, MAX_GAME_TITLE_CHARACTERS, false)
-                && is_platform_name(&game.platform)
-        }
+        (PresenceState::Playing, Some(game)) => is_valid_game(game),
         (PresenceState::Playing, None) => false,
         (_, game) => game.is_none(),
     }
+}
+
+/// A game a launcher names: in presence, a post or a review.
+pub fn is_valid_game(game: &PresenceGame) -> bool {
+    crate::saves::is_valid_game_key(&game.game_key)
+        && !game.title.trim().is_empty()
+        && is_valid_text(&game.title, MAX_GAME_TITLE_CHARACTERS, false)
+        && is_platform_name(&game.platform)
 }
 
 fn is_platform_name(platform: &str) -> bool {

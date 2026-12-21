@@ -4,7 +4,7 @@ export { Dialog } from "./components/Dialog";
 export type { BadgeTone } from "./components/Feedback";
 export { Badge, EmptyState, ErrorState, Kbd, Progress, Skeleton } from "./components/Feedback";
 export type { SelectOption } from "./components/Form";
-export { Checkbox, Field, Input, Select, Switch } from "./components/Form";
+export { Checkbox, Field, Input, Select, Switch, Textarea } from "./components/Form";
 export { Logo } from "./components/Logo";
 export { Tabs } from "./components/Tabs";
 export { cx } from "./cx";

@@ -1,5 +1,12 @@
 import { Check, ChevronDown } from "lucide-react";
-import type { CSSProperties, InputHTMLAttributes, KeyboardEvent, ReactNode, Ref } from "react";
+import type {
+  CSSProperties,
+  InputHTMLAttributes,
+  KeyboardEvent,
+  ReactNode,
+  Ref,
+  TextareaHTMLAttributes,
+} from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { cx } from "../cx";
 
@@ -15,6 +22,21 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & { ref?: Ref<HTMLInputE
 
 export function Input({ className, ...rest }: InputProps) {
   return <input className={cx(FIELD_CLASSES, "w-full", className)} {...rest} />;
+}
+
+type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  ref?: Ref<HTMLTextAreaElement>;
+};
+
+/** Several lines of text: posts, comments, reviews. */
+export function Textarea({ className, rows = 3, ...rest }: TextareaProps) {
+  return (
+    <textarea
+      rows={rows}
+      className={cx(FIELD_CLASSES, "h-auto w-full resize-y py-2 leading-normal", className)}
+      {...rest}
+    />
+  );
 }
 
 export type SelectOption = { value: string; label: string; icon?: ReactNode };

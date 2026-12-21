@@ -75,6 +75,7 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 | `alert` | `kind` (`AlertKind`) | People the owner set `receives_alerts` for, when a health alert opens. Never the path or name it concerns |
 | `social_changed` | | Everyone, when presence, a profile or privacy changes; the two people, when a friendship or request changes. The launcher refetches `GET /social/people` |
 | `friend_request_received` | `user_id` | The person asked, when someone sends them a friend request |
+| `feed_changed` | | Everyone, when an entry, reaction, comment or review is added or removed. The launcher refetches the feed and reviews |
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
 
@@ -121,6 +122,32 @@ People on the same Depot form its **community**; friends are made by request (`d
 
 - **Presence**: a launcher reports every 60 seconds and on each change. A report older than 180 seconds means offline. Invisible mode and an `activity` section hidden from the viewer show no presence at all; a hidden game shows as `online` with no game.
 - **Play sessions**: when a person stops or switches games, the Depot records the session (one minute or longer; a launcher that stopped reporting ends its session where it was last heard from). Profile stats (`stats` section) are the totals and the 10 most recent games of these sessions, without hidden games.
+
+### Feed and reviews
+
+The feed is stored once and built for each viewer on every read, so a later privacy change or hidden game changes past entries too. Types are in `crates/core/src/feed.rs`.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/feed?before_time=&before_id=` | | `FeedPage`: up to 30 `Activity` entries, newest first, and `next_before` for the next page |
+| `POST /social/posts` | `NewPost` (`body` up to 2000 characters, optional `game`, `visibility` `community` or `friends`) | The `Activity` |
+| `DELETE /social/activity/{id}` | | `204`: deletes the viewer's own entry, or takes them out of a played-together one. `403` for someone else's |
+| `PUT /social/activity/{id}/reactions` | `ReactionUpdate` (`like`, `gg`, `wow` or `laugh`, `is_on`) | `204` |
+| `GET /social/activity/{id}/comments` | | `Comment[]`, oldest first, at most 200 |
+| `POST /social/activity/{id}/comments` | `NewComment` (up to 500 characters) | `201`. `409` past 200 comments |
+| `DELETE /social/comments/{id}` | | `204` for the comment's author or the entry's author, else `403` |
+| `GET /social/reviews?game_key=` | | `GameReviews`: thumbs up and down counts, the newest 200 reviews, the viewer's own apart |
+| `PUT /social/reviews` | `ReviewUpdate` (`game`, `is_positive`, `body` up to 4000 characters or empty) | `204`; one review per person and game |
+| `DELETE /social/reviews?game_key=` | | `204` |
+
+An entry, its reactions and its comments are `404` to a viewer who may not see the entry.
+
+- **Played**: one entry per person, game and evening (sessions less than 3 hours apart add up), started by a session of 5 minutes or more. Shown to whom the author's `activity` section allows.
+- **Played together**: friends whose sessions on the same game overlap 10 minutes or more share one entry, with no author. Each person shows to whom their `played_together` section allows; with fewer than two shown, the entry is left out, and each person's own played entry shows instead.
+- **New game**: one entry per game family once it can be downloaded, shown to those who may download it. The first run dates entries when the games were added.
+- **Request fulfilled**: the requester's entry, shown by their `activity` section to those who may download the game.
+- **Posts** show to `community` or `friends`. Reviews are for everyone on the Depot.
+- Hidden games and invisible mode make no played entries, and a game hidden later leaves the feed.
 
 ## Requests
 

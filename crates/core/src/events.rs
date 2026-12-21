@@ -29,6 +29,9 @@ pub enum LiveEvent {
     /// Friends, presence or a profile changed: refresh people and profiles.
     /// It names nobody; the next fetch applies privacy.
     SocialChanged,
+    /// The activity feed or a game's reviews changed: refetch them. It names
+    /// nobody and nothing; the next fetch applies privacy.
+    FeedChanged,
     /// Someone sent this person a friend request.
     FriendRequestReceived {
         #[ts(type = "number")]
