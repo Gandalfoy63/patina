@@ -33,6 +33,7 @@ Every error response has a non-2xx status and this body (`ApiErrorBody`):
 | `invalid_input` | 422 | A body or parameter is not valid; the message says which |
 | `conflict` | 409 | Clashes with existing data, such as a taken username |
 | `rate_limited` | 429 | Too many attempts; wait for `Retry-After` seconds |
+| `quota_reached` | 403 | The key used its download allowance; new file requests wait until older downloads leave the window |
 | `internal` | 500 | The Depot failed. Details are in the Depot log only |
 
 The launcher branches on `code`, never on `message`. A message is written for a person and never holds a file path, SQL or a stack trace. A body over 64 KiB gets a plain `413`.
@@ -64,10 +65,10 @@ The launcher ignores a login link it did not start, and only the launcher that h
 
 | Method and path | Body | Response |
 | --- | --- | --- |
-| `GET /me` | | `MeResponse`: username, display name, Depot name and version |
+| `GET /me` | | `MeResponse`: username, display name, Depot name and version, and `quota` (`QuotaUsage`) when the owner set a download allowance on this key |
 | `GET /games` | | `DepotGame[]` the key may see, by title: one entry per game, describing its newest build (`build_id`, `version`, size) |
 | `GET /games/{id}?build=<build id>` | | `DepotGameDetail`: the build (the newest unless `build` names another), its files with size and BLAKE3, launch manifest, setup manifest, and every build the key may download (`DepotBuild[]`, newest first) |
-| `GET /games/{id}/file?path=<relative path>&build=<build id>` | | The file of that build, the newest when `build` is absent. Supports `Range` (206) for resume. `X-Patina-BLAKE3` holds the whole file's checksum, which the launcher verifies. Launchers always send `build`, so a new build arriving during a download never mixes files |
+| `GET /games/{id}/file?path=<relative path>&build=<build id>` | | The file of that build, the newest when `build` is absent. Supports `Range` (206) for resume. `X-Patina-BLAKE3` holds the whole file's checksum, which the launcher verifies. Launchers always send `build`, so a new build arriving during a download never mixes files. `403 quota_reached` once the key's allowance is used up; a file that started is served whole |
 | `POST /games/{id}/setup-reports` | `SetupReportRequest` | `201`. The steps a player completed from the fallback checklist, for the owner. At most 20 open reports per user |
 | `GET /system-files` | | `DepotSystemFile[]`: system files (`switch_keys`, `switch_firmware`, `ps2_bios`) the key may download, one per kind |
 | `GET /system-files/{id}` | | `DepotSystemFileDetail`: the entry and its files with size and BLAKE3 |
@@ -235,6 +236,8 @@ Under `/api/v1/admin`.
 | `GET /chat/reports` | | `ChatReport[]`: open reports with the message, who sent it to whom, oldest first |
 | `DELETE /chat/reports/{id}` | | `204`: dismisses the report |
 | `DELETE /chat/messages/{id}` | | `204`: empties the message and resolves its reports |
+| `PUT /keys/{id}/quota` | `KeyQuotaUpdate` (`quota`: `bytes` from 1 MiB to 1 PiB and `period` `day` or `month`, or `null`) | `204`. Applies to the next file request. Allowances count the key's Depot downloads over the last 24 hours or 30 days; LAN downloads between launchers do not count. `ClientKeySummary` carries `quota` and `used_bytes` (over the quota window, or 30 days without one) |
+| `GET /storage` | | `StorageReport`: per storage path the games and bytes kept there with free space, bytes per platform, the 25 largest games, and identical files of 1 MiB or more kept more than once (by BLAKE3), most space first, with the space the extra copies take |
 | `GET /discord` | | `DiscordAdmin`: whether Discord sign-in is set up, the redirect to add in the Discord developer portal, and accounts waiting, oldest first |
 | `POST /discord/requests/{id}/approve` | `ApproveDiscordRequest` (`user_id` or `username`) | `204`. Links the account to a person without one, or creates a person with its Discord name. `409` for a taken username or a person already linked. The account signs in again to get a key |
 | `DELETE /discord/requests/{id}` | | `204`: declines; signing in again asks again |

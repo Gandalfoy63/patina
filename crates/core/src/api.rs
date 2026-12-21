@@ -33,6 +33,8 @@ pub enum ApiErrorCode {
     Conflict,
     /// Too many attempts. Retry after the `Retry-After` header.
     RateLimited,
+    /// The key used its download allowance for now (`MeResponse.quota`).
+    QuotaReached,
     /// The Depot failed. Details are in the Depot log only.
     Internal,
 }
@@ -69,6 +71,78 @@ pub struct MeResponse {
     pub display_name: String,
     pub depot_name: String,
     pub depot_version: String,
+    /// The key's download allowance, when the owner set one.
+    #[serde(default)]
+    pub quota: Option<QuotaUsage>,
+}
+
+/// The window a download allowance counts over: the last 24 hours, or the
+/// last 30 days.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum QuotaPeriod {
+    Day,
+    Month,
+}
+
+impl QuotaPeriod {
+    pub const fn window_seconds(self) -> i64 {
+        match self {
+            Self::Day => 24 * 60 * 60,
+            Self::Month => 30 * 24 * 60 * 60,
+        }
+    }
+
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Day => "day",
+            Self::Month => "month",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "day" => Some(Self::Day),
+            "month" => Some(Self::Month),
+            _ => None,
+        }
+    }
+}
+
+/// Smallest and largest allowance the owner can set.
+pub const MIN_QUOTA_BYTES: i64 = 1024 * 1024;
+pub const MAX_QUOTA_BYTES: i64 = 1 << 50;
+
+/// Bytes a key may download in a period.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct KeyQuota {
+    #[ts(type = "number")]
+    pub bytes: i64,
+    pub period: QuotaPeriod,
+}
+
+impl KeyQuota {
+    pub fn is_valid(&self) -> bool {
+        (MIN_QUOTA_BYTES..=MAX_QUOTA_BYTES).contains(&self.bytes)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct QuotaUsage {
+    pub quota: KeyQuota,
+    /// Downloaded in the current window.
+    #[ts(type = "number")]
+    pub used_bytes: i64,
+}
+
+/// `PUT /api/v1/admin/keys/{id}/quota`; `None` removes the allowance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct KeyQuotaUpdate {
+    pub quota: Option<KeyQuota>,
 }
 
 /// `POST /api/v1/admin/session`.
@@ -103,6 +177,12 @@ pub struct ClientKeySummary {
     /// The owner can turn chat off for one key.
     #[serde(default = "can_chat_by_default")]
     pub can_chat: bool,
+    #[serde(default)]
+    pub quota: Option<KeyQuota>,
+    /// Downloaded in the quota window, or in 30 days without a quota.
+    #[serde(default)]
+    #[ts(type = "number")]
+    pub used_bytes: i64,
 }
 
 fn can_chat_by_default() -> bool {
@@ -399,6 +479,76 @@ pub struct StorageHealth {
     pub free_bytes: Option<i64>,
     #[ts(type = "number | null")]
     pub total_bytes: Option<i64>,
+}
+
+/// `GET /api/v1/admin/storage`: where the space goes.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct StorageReport {
+    pub paths: Vec<StoragePathUsage>,
+    pub platforms: Vec<PlatformUsage>,
+    /// Largest games first, at most `STORAGE_REPORT_GAMES`.
+    pub games: Vec<GameUsage>,
+    /// Identical files kept more than once, most space first.
+    pub duplicates: Vec<DuplicateFile>,
+    /// Space the duplicates take beyond one copy each.
+    #[ts(type = "number")]
+    pub duplicate_bytes: i64,
+}
+
+pub const STORAGE_REPORT_GAMES: usize = 25;
+pub const STORAGE_REPORT_DUPLICATES: usize = 50;
+/// Smaller identical files (readmes, shared runtimes) are not worth listing.
+pub const MIN_DUPLICATE_BYTES: i64 = 1024 * 1024;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct StoragePathUsage {
+    pub health: StorageHealth,
+    /// Game files the Depot keeps there.
+    #[ts(type = "number")]
+    pub game_bytes: i64,
+    pub game_count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PlatformUsage {
+    pub platform: Platform,
+    #[ts(type = "number")]
+    pub bytes: i64,
+    pub game_count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GameUsage {
+    pub game_id: String,
+    pub title: String,
+    pub platform: Platform,
+    pub version: Option<String>,
+    #[ts(type = "number")]
+    pub bytes: i64,
+}
+
+/// One file content stored in several places.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DuplicateFile {
+    pub blake3: String,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub copies: Vec<DuplicateCopy>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DuplicateCopy {
+    pub game_id: String,
+    pub title: String,
+    pub version: Option<String>,
+    /// Inside the game folder.
+    pub path: String,
 }
 
 /// `GET /api/v1/admin/library`.
