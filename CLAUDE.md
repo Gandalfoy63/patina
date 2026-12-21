@@ -4,7 +4,7 @@ Patina is a desktop game launcher in Rust (Tauri 2, React, TypeScript) that brin
 Patina Depot is its self-hosted companion server (Axum, SQLite, Docker) that hosts a personal game collection plus firmware and runtimes for linked launchers.
 Platforms: Windows, Linux (Arch), Steam Deck. No macOS. UI in English and French. GPL-3.0-only, public repository.
 The full spec is `Patina project rules.md`; section 8 is the product, section 8.18 the milestones.
-Current state: bootstrap done, milestone 1 next (launcher shell, Steam import, Library grid, game page, launching).
+Current state: milestones 1 to 4 done (launcher, metadata and emulators, Discover, the Depot), milestone 5 next (requests, notifications, build detection and updates).
 
 ## Commands
 

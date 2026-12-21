@@ -10,7 +10,7 @@ Runs on Windows, Linux and the Steam Deck. Licensed under GPL-3.0.
 
 ## Status
 
-Early development. Milestones 1 to 3 are done: the library with Steam import, game pages and launching; metadata, ROM folders and emulators; Discover with taste profiles, profiles and stats. Milestone 4, the Depot, is in progress: accounts, client keys, game hosting and imports, the admin page, backups, health alerts, the Docker image and downloads to the launcher work.
+Early development. Milestones 1 to 4 are done: the library with Steam import, game pages and launching; metadata, ROM folders and emulators; Discover with taste profiles, profiles and stats; the Depot with accounts, client keys, imports, the admin page, backups, health alerts, a Docker image and downloads to the launcher. Milestone 5 (requests, notifications, build detection and updates) is next.
 
 ## Build and run
 
