@@ -47,6 +47,19 @@ patina://depot/link?url=https%3A%2F%2Fdepot.example%3A8787&key=<uuid>&fingerprin
 
 `fingerprint` is present only for a self-signed certificate. The launcher stores the key in the OS keyring, pins the fingerprint, then calls `GET /me`.
 
+### Signing in with Discord
+
+When the owner sets `PATINA_DEPOT_DISCORD_CLIENT_ID`, `PATINA_DEPOT_DISCORD_CLIENT_SECRET` and `PATINA_DEPOT_PUBLIC_URL`, a launcher can get its key by signing in with Discord. These endpoints take no key; each address may start 20 sign-ins or fail 20 trades in 15 minutes. Types are in `crates/core/src/discord.rs`. Verifiers, challenges, states and codes are 64 lowercase hex digits; the Depot stores states and codes as SHA-256 only.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /auth/discord` | | `DiscordLoginInfo` (`is_available`) |
+| `GET /auth/discord/start?challenge=&label=` | | `303` to Discord. `challenge` is the SHA-256 of a verifier the launcher keeps; `label` names the new key. `404` when Discord is not set up |
+| `GET /auth/discord/callback?state=&code=` | | Discord sends the browser here; `303` to `patina://depot/login?url=<depot>&status=<DiscordLoginStatus>`, with `&code=` when `signed_in`. A sign-in lasts 10 minutes and works once. An account no person has goes to the owner (`pending`); a disabled person gets `refused` |
+| `POST /auth/discord/exchange` | `DiscordExchange` (`code`, `verifier`) | `201 DiscordKey`: a new client key, shown once. One try per code, within 5 minutes; `401` for a wrong verifier, an old or used code, or a disabled person |
+
+The launcher ignores a login link it did not start, and only the launcher that holds the verifier can use the code.
+
 ## Launcher endpoints (client key)
 
 | Method and path | Body | Response |
@@ -222,6 +235,10 @@ Under `/api/v1/admin`.
 | `GET /chat/reports` | | `ChatReport[]`: open reports with the message, who sent it to whom, oldest first |
 | `DELETE /chat/reports/{id}` | | `204`: dismisses the report |
 | `DELETE /chat/messages/{id}` | | `204`: empties the message and resolves its reports |
+| `GET /discord` | | `DiscordAdmin`: whether Discord sign-in is set up, the redirect to add in the Discord developer portal, and accounts waiting, oldest first |
+| `POST /discord/requests/{id}/approve` | `ApproveDiscordRequest` (`user_id` or `username`) | `204`. Links the account to a person without one, or creates a person with its Discord name. `409` for a taken username or a person already linked. The account signs in again to get a key |
+| `DELETE /discord/requests/{id}` | | `204`: declines; signing in again asks again |
+| `DELETE /users/{id}/discord` | | `204`: Discord no longer signs the person in. Their keys stay |
 | `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
 | `DELETE /keys/{id}` | | `204`, key revoked |
 | `GET /settings` | | `DepotSettings` |

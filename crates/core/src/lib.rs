@@ -8,6 +8,7 @@ pub mod acquisition;
 pub mod api;
 pub mod chat;
 pub mod dates;
+pub mod discord;
 pub mod events;
 pub mod feed;
 pub mod game;

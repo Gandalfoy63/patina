@@ -130,6 +130,9 @@ pub struct DepotUser {
     #[serde(default)]
     #[ts(type = "number | null")]
     pub chat_muted_until: Option<i64>,
+    /// The Discord account that signs this person in, by its Discord name.
+    #[serde(default)]
+    pub discord_name: Option<String>,
 }
 
 /// `PUT /api/v1/admin/users/{id}/access`.
@@ -462,6 +465,9 @@ pub struct PendingWork {
     /// Chat messages people reported.
     #[serde(default)]
     pub chat_reports: u32,
+    /// Discord accounts waiting for the owner to let them in.
+    #[serde(default)]
+    pub discord_requests: u32,
 }
 
 /// `GET /api/v1/admin/dashboard`.
