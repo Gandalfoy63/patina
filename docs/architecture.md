@@ -19,7 +19,7 @@ Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player'
 | `crates/discord-bot` | Discord bot and slash commands | Milestone 10 |
 | `crates/mods` | Mod sources, staging, profiles, modpacks | Milestone 12 |
 | `apps/launcher` | Launcher UI (React, TypeScript, Tailwind), desktop and Big Picture | Started |
-| `apps/depot-admin` | Depot admin UI | Milestone 4 |
+| `apps/depot-admin` | Depot admin UI: sign-in, dashboard, game review, people and keys, setup reports, settings | Started |
 | `apps/mobile` | Mobile companion (Tauri 2 mobile) | Milestone 13 |
 | `apps/website` | Static project website | Milestone 13 |
 | `packages/ui` | Design tokens, logo and the shared component library | Started |
@@ -101,4 +101,5 @@ The `.patina` folder holds everything needed to show and launch the game, so a m
 
 - Configuration comes only from the environment, validated at startup (`crates/provider/src/config.rs`); `.env.example` lists every variable.
 - The server stops cleanly on Ctrl+C and on SIGTERM (`docker stop`).
+- The admin UI (`apps/depot-admin`) is a static Vite build served by the Depot at `/admin/` from `PATINA_DEPOT_ADMIN_DIR`, under the Depot's strict CSP. It talks only to `/api/v1/admin` with the session cookie and sends the CSRF token on every change. `pnpm --filter @patina/depot-admin dev` serves it on port 1430 and forwards `/api` to `PATINA_DEPOT_DEV_URL` (default `https://127.0.0.1:8787`). It follows the browser language, English or French. A new client key's link is shown once and dropped when its dialog closes.
 - Backups and the restore command are documented here when they land in milestone 4.
