@@ -188,6 +188,30 @@ Direct messages between friends. Types are in `crates/core/src/chat.rs`. The own
 | `POST /chat/messages/{id}/report` | | `204`: the recipient reports it to the owner. `404` for anyone else |
 | `PUT /chat/blocks/{user_id}` | `BlockUpdate` (`is_blocked`) | `204`. Blocking stops messages both ways |
 
+## Groups
+
+Groups with a name, members with roles, a chat channel and a shared list of games. Types are in `crates/core/src/groups.rs`. A group answers only to its members and the people invited to it: anyone else gets `404`, so its existence never shows. Roles: `owner` (one per group), `moderator` (invites and removes members of a lower role, edits the group, deletes messages, removes games) and `member` (chats, adds games, removes the games they added). A person owns at most 20 groups; a group holds 200 people counting invites, 100 waiting invites and 500 games.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/groups` | | `GroupSummary[]` this person is in or invited to, by name. `my_role` is empty for an invite; `unread` counts messages from others since the member last read |
+| `POST /social/groups` | `GroupUpdate` (`name` of one line up to 60 characters, `description` up to 1000, `banner_game_key` empty) | `201` and the `GroupSummary`; the creator is the owner. `409` past 20 owned groups |
+| `GET /social/groups/{id}` | | `GroupDetail`: summary, members by role, games, and `invited` for moderators |
+| `PUT /social/groups/{id}` | `GroupUpdate`; `banner_game_key` must be in the group's games | `200` and the `GroupSummary`. Moderators |
+| `DELETE /social/groups/{id}` | | `204`. Owner only |
+| `POST /social/groups/{id}/invites/{user_id}` | | `201`. Moderators. `404` for an unknown or disabled person, `409` when they are in or invited, or the group is full |
+| `DELETE /social/groups/{id}/invites/{user_id}` | | `204`: a moderator takes the invite back, or the invited person declines |
+| `POST /social/groups/{id}/join` | | `200` and the `GroupSummary`: the invited person joins as a member, with past messages read |
+| `DELETE /social/groups/{id}/members/{user_id}` | | `204`: a member leaves, or a moderator removes someone of a lower role. `409` for the owner leaving: hand the group over or delete it first |
+| `PUT /social/groups/{id}/members/{user_id}/role` | `GroupRoleUpdate` (`role`) | `204`. Owner only. `owner` hands the group over and makes the old owner a moderator |
+| `PUT /social/groups/{id}/games` | `GroupGameUpdate` (`game`, `is_added`) | `204`. Removing the banner game clears the banner |
+| `GET /social/groups/{id}/messages?before_id=` | | `GroupMessagePage`: up to 50 messages, oldest first, and `next_before`. Members |
+| `POST /social/groups/{id}/messages` | `NewChatMessage` | `201` and the `GroupMessage`. `409` when the owner muted the person or turned chat off for the key. `429` past 30 messages a minute, direct and group messages together |
+| `PUT /social/groups/{id}/read` | | `204`: messages so far are read |
+| `DELETE /social/groups/{id}/messages/{message_id}` | | `204`: the author or a moderator empties the message, which keeps its place |
+
+Live events: `group_changed` (`group_id`, `is_new_message`) to every member when members, games, the group or its messages change, and to a person removed or whose invite was cancelled; `group_invite_received` (`group_id`) to the invited person.
+
 ## Game invites
 
 A person invites up to 8 friends to a game, optionally with where they host netplay. The Depot only passes the invite: the game goes straight between the two computers, on their network or a VPN. Types are in `crates/core/src/netplay.rs`. An invite waits 30 minutes.

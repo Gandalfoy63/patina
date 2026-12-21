@@ -14,6 +14,7 @@ pub mod discord;
 pub mod events;
 pub mod feed;
 pub mod game;
+pub mod groups;
 pub mod lan;
 pub mod manifest;
 pub mod netplay;

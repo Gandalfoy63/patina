@@ -50,6 +50,18 @@ pub enum LiveEvent {
         #[ts(type = "number")]
         user_id: i64,
     },
+    /// A group of this person changed: members, games, or a message.
+    GroupChanged {
+        #[ts(type = "number")]
+        group_id: i64,
+        /// A new message from someone else, worth a notification.
+        is_new_message: bool,
+    },
+    /// Someone invited this person to a group.
+    GroupInviteReceived {
+        #[ts(type = "number")]
+        group_id: i64,
+    },
     /// A health alert, for the people the owner chose to alert. Only its
     /// kind: the subject may be a storage path, which never leaves the Depot.
     Alert { kind: AlertKind },
