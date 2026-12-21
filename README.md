@@ -55,6 +55,18 @@ Big Picture is Patina full screen for a TV or a handheld, driven by a controller
 
 `scripts/release.sh --build-only` checks and builds the current version without committing or tagging.
 
+A tag with a suffix (`v0.3.0-beta.1`) is a beta. Publishing a draft moves the update channels to it: the beta channel gets every release, the stable channel only releases without a suffix. The Depot image goes to `ghcr.io/<owner>/patina-depot` with its version and the `beta` tag, plus `stable` and `latest` for a stable release; point `image:` in `compose.yaml` at the tag you follow and run `docker compose pull && docker compose up -d`.
+
+### Updater key (once)
+
+Launchers only install updates signed with the project's key. Make it on your own machine, never in the repository:
+
+```sh
+pnpm tauri signer generate -w ~/.tauri/patina-updater.key
+```
+
+Store the private key file's content as the repository secret `TAURI_SIGNING_PRIVATE_KEY` (and its password as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), and the public key it prints as the repository variable `PATINA_UPDATER_PUBKEY`. A build made without them works but cannot update itself. Losing the private key means users must install the next version by hand.
+
 ## Checks
 
 ```sh

@@ -1,0 +1,78 @@
+name: Channels
+
+# Publishing a release draft moves the update channels to it: the launcher's
+# update manifest (latest.json) is copied to the updater-beta release, and to
+# updater-stable for a stable release; the Depot image is pushed with its
+# version and the beta tag, plus stable and latest for a stable release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    name: Launcher update channels
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+      IS_PRERELEASE: ${{ github.event.release.prerelease }}
+    steps:
+      - name: Copy the manifest to the channels
+        run: |
+          folder="$RUNNER_TEMP/manifest"
+          mkdir -p "$folder"
+          if ! gh release download "$TAG" --pattern latest.json --dir "$folder"; then
+            echo "No latest.json: the release was built without the updater key"
+            exit 0
+          fi
+          channels=(updater-beta)
+          [[ "$IS_PRERELEASE" == "true" ]] || channels+=(updater-stable)
+          for channel in "${channels[@]}"; do
+            gh release view "$channel" > /dev/null 2>&1 \
+              || gh release create "$channel" --prerelease --title "Update channel $channel" \
+                   --notes "Holds the update manifest Patina reads. Not a release."
+            gh release upload "$channel" "$folder/latest.json" --clobber
+          done
+
+  depot:
+    name: Depot image
+    if: startsWith(github.event.release.tag_name, 'v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name }}
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/patina-depot
+          tags: |
+            type=semver,pattern={{version}},value=${{ github.event.release.tag_name }}
+            type=raw,value=beta
+            type=raw,value=stable,enable=${{ !github.event.release.prerelease }}
+          flavor: |
+            latest=${{ !github.event.release.prerelease }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
