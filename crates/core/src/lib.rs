@@ -9,6 +9,7 @@ pub mod api;
 pub mod dates;
 pub mod events;
 pub mod game;
+pub mod lan;
 pub mod manifest;
 pub mod platform;
 pub mod requests;

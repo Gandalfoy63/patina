@@ -88,6 +88,19 @@ Each person's launchers keep save snapshots on the Depot, so saves follow them b
 
 Uploads and downloads share the download rate limit. Archives live in `<data>/saves/<user id>/`, removed with the person.
 
+## LAN downloads
+
+A launcher can download a build from another launcher on the same network that has it installed. The Depot is the directory and vouches for every downloader (see `docs/decisions.md`). All four endpoints take a client key.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `PUT /lan/peer` | `LanRegistration`: `addresses` (1 to 8 private IPv4, unique local or link-local IPv6 addresses), `port` (1024 or more), `fingerprint` (SHA-256 of the sharer's certificate, 64 lowercase hex), `scope` (`own_devices` or `depot_people`), `build_ids` (at most 5000) | `204`. Builds this key's person may not download are dropped. Sent again every minute while sharing; a peer silent for three minutes is left out |
+| `DELETE /lan/peer` | | `204`. Stops sharing and ends its tickets |
+| `GET /lan/peers?build_id=` | | `LanPeer[]` (at most 4): addresses, port, fingerprint, and a `ticket` for that peer valid ten minutes (`expires_at`). Only peers whose scope allows this person, never this key. `404` when this person may not download the build |
+| `POST /lan/tickets/check` | `{ "ticket" }` | `LanTicketGrant`: `build_id`, `expires_at`. `404` unless the ticket was made for this key as the peer, has not expired, and its downloader may still download the build |
+
+The downloader connects to `https://<address>:<port>/lan/v1/builds/<build id>/file?path=<path>` with `Authorization: Bearer <ticket>`, pins the fingerprint, and checks each file against the build's BLAKE3 checksums from `GET /games/{id}`. `GET /lan/peers` and `POST /lan/tickets/check` share the download rate limit. Tickets are stored as SHA-256 hashes.
+
 ## Requests
 
 People ask the owner for a game or a system file. Everyone asking for the same thing follows one request: the same kind and platform, and the same catalog key (`steam:620`) or the same title ignoring case and spacing. A follower sees how many people follow, never who. A status timeline records each step: `requested`, `approved`, `ready` for a request the owner fulfils by hand; `searching`, `found`, `downloading` and `importing` come between `approved` and `ready` when the Depot fetches the game itself. `declined` and `cancelled` close a request. Fulfilling a game request gives every follower access to the game. A person follows at most 25 open requests.

@@ -124,3 +124,13 @@ Choice:
 - **Identity**: snapshots are per Depot person, keyed by platform and the title's lowercase words, so a GOG copy and a Steam copy of a game share their saves.
 Why: whole-folder snapshots are simple to verify and restore, and keeping the replaced files makes the automatic rule safe.
 
+
+## 2026-12-21: LAN downloads between launchers
+
+Context: milestone 6 lets a launcher download a Depot game from another launcher on the same network that already has it. Peers serving files to each other is a new auth model and a new Depot API contract.
+Choice:
+- **Off by default** (owner's choice): a launcher shares nothing until sharing is turned on in its settings.
+- **Who may download** (owner's choice: a setting): either only the sharer's own devices (launchers linked to the same Depot person, the default) or anyone the Depot allows to download that game.
+- **The Depot is the directory**: a sharing launcher registers its LAN addresses (private ranges only), a port, the fingerprint of a TLS certificate it generates in memory at each start (no key file), its scope and the builds it has installed. A downloading launcher asks the Depot for peers that have the build it wants; the Depot answers only with peers whose scope allows it, each with a ticket bound to that requester, peer and build, valid ten minutes and stored hashed. mDNS is not used, so a machine on the network cannot pose as a peer: the requester pins the fingerprint the Depot gave.
+- **Every request is checked**: the sharer accepts a ticket only after the Depot confirms it (cached until it expires), and serves only files listed in that build's manifest. Every file is verified against the Depot's BLAKE3 checksums; a peer that sends a bad file is dropped and the Depot serves the rest. A sharer answers busy while one of its games runs.
+Why: games never reach a person the Depot would refuse, and a peer can at worst be slow, never wrong.
