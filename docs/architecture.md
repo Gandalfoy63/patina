@@ -14,7 +14,7 @@ Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player'
 | `crates/metadata` | Steam store, IGDB, SteamGridDB and libretro thumbnail clients | Started |
 | `crates/emulators` | Emulator registry, installs from official releases, system files, PCSX2 configuration, launch commands | Started |
 | `crates/input` | Controller remapping and per-game profiles (the quit combo lives in the launcher for now) | Milestone 5 |
-| `crates/recommend` | Play tracking and recommendation scoring | Milestone 3 |
+| `crates/recommend` | Taste profiles from play history, favourites and thumbs; explained match scoring and similar games | Started |
 | `crates/social` | Depot social: profiles, friends, feed, chat, groups, recaps | Milestone 8 |
 | `crates/discord-bot` | Discord bot and slash commands | Milestone 10 |
 | `crates/mods` | Mod sources, staging, profiles, modpacks | Milestone 12 |
@@ -78,14 +78,20 @@ The `.patina` folder holds everything needed to show and launch the game, so a m
 - **Metadata**: after each scan, one background pass at a time fills empty fields only: Steam store details for Steam games (cached for a month), IGDB for others, SteamGridDB art, and libretro box art for verified ROMs. Each game is asked about at most once a month, with a pause between games.
 - **API keys**: SteamGridDB and IGDB keys are kept in the system keyring (Secret Service, Windows Credential Manager) under the service `app.patina.launcher`, never in the database or logs. The UI can only set, replace or remove them.
 - **Shortcuts and links**: desktop and menu shortcuts open `patina://launch/<id>`, so playtime is tracked. Release builds register the link handler and the start-with-OS entry; debug builds never touch either.
-- **Events**: the backend emits `library-changed` after imports and `session` when a game starts or stops; the UI refreshes its cached queries from them.
+- **Store catalog**: Discover reads Steam's keyless store front lists (top sellers, new releases, coming soon, specials) and Epic's free games feed, at most every six hours. Store pages are then read one page at a time with a pause between pages, wishlisted games first; cover, hero and header URLs come from Steam's item assets, since newer apps keep them in hashed folders. Images are downloaded into `catalog/` in the data folder (10 MB cap each) because the asset protocol only serves the data folder. Soundtracks, hardware, demos and DLC are kept out with `is_game`. Steam categories are kept only when they describe how a game is played (co-op, multi-player, VR); store services such as cloud saves or trading cards are dropped. HowLongToBeat has no official API, so completion times are not shown.
+- **Recommendations** (`crates/recommend`): a taste profile per launcher profile, built from playtime (log scaled, recency weighted with a 180 day half-life), completion, favourites, thumbs and manual likes or mutes. A store game's match is the share of its genres, tags, platform and decade that the profile likes, with the three strongest reasons shown. Games with no genre or tag get no match rather than a guess. Muted features, thumbs down and **Not interested** remove a game from every row.
+- **Profiles and content filter**: each profile has an age limit (PEGI, USK or ESRB years) and may be a child profile. A child profile cannot change profiles, limits or the adult filter, and also hides store games without an age rating. Switching from a child profile to one with a PIN asks for it; PINs are stored as Argon2id hashes, checked on a blocking thread, and five wrong tries lock switching for 30 seconds. The filter applies to the library, search and Discover alike.
+- **Stats**: playtime totals, per platform and genre, completion counts, monthly history and daily streaks come from recorded play sessions, grouped in the user's time zone.
+- **Events**: the backend emits `library-changed` after imports, `catalog-changed` when store data arrives, and `session` when a game starts or stops; the UI refreshes its cached queries from them.
 
 ## Launcher UI
 
 - Every screen reads data through TanStack Query over the typed commands in `apps/launcher/src/lib/ipc.ts`.
 - Strings live in `apps/launcher/src/i18n/{en,fr}.ftl` (UI) and `crates/launcher/locales/` (tray). Both languages must have the same message ids.
 - Arrow keys and a controller move focus spatially (`lib/spatialNavigation.ts`, `lib/gamepad.ts`). Components keep the arrows only where they need them (text carets, open listboxes, tab lists). This is why `Select` in `packages/ui` is a listbox, not the native element: a native popup takes the keyboard and a controller cannot drive it.
-- Library filters, sort and view live in the URL and are remembered between visits.
+- Arrows stay inside the current landmark (sidebar, top bar, main region, a list, a settings section) while it has a target, and leave it only at its edge. Up and Down pick the nearest row first, then the closest control in it.
+- Dialogs focus their `data-autofocus` element (else the first field) when they open and give focus back to the control that opened them; WebKitGTK does neither on its own. Controls that save in the background stay enabled while saving, since disabling the focused control strands keyboard and controller focus.
+- Library filters, sort and view live in the URL and are remembered between visits. Discover filters live in the URL too.
 
 ## Depot runtime
 

@@ -14,11 +14,15 @@ type DialogProps = {
   size?: "md" | "lg";
 };
 
+/** Mark the element to focus on open with `data-autofocus`; else the first field. */
+const FIRST_FIELD = "input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
+
 const SIZE_CLASSES = { md: "max-w-lg", lg: "max-w-3xl" } as const;
 
 /**
  * A modal dialog on the native <dialog> element: Escape closes it, focus is
- * trapped inside, and the page behind is inert.
+ * trapped inside, and the page behind is inert. Put `data-autofocus` on the
+ * element that should take focus when it opens; inputs get it by default.
  */
 export function Dialog({
   isOpen,
@@ -30,13 +34,38 @@ export function Dialog({
   size = "md",
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const openerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (isOpen && !dialog.open) dialog.showModal();
-    if (!isOpen && dialog.open) dialog.close();
+    if (isOpen && !dialog.open) {
+      openerRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      dialog.showModal();
+      // React's autoFocus runs before showModal, which then moves focus to the
+      // first button (the close button). Focus the intended field instead.
+      const target =
+        dialog.querySelector<HTMLElement>("[data-autofocus]") ??
+        dialog.querySelector<HTMLElement>(FIRST_FIELD);
+      target?.focus();
+    }
+    if (!isOpen && dialog.open) {
+      dialog.close();
+      // WebKitGTK does not return focus to the opener, which strands keyboard
+      // and controller users on the page body.
+      if (openerRef.current?.isConnected) openerRef.current.focus();
+      openerRef.current = null;
+    }
   }, [isOpen]);
+
+  // Callers often unmount an open dialog instead of closing it; give focus back then too.
+  useEffect(
+    () => () => {
+      if (openerRef.current?.isConnected) openerRef.current.focus();
+    },
+    [],
+  );
 
   return (
     <dialog
