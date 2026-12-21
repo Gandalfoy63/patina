@@ -20,5 +20,6 @@ pub mod netplay;
 pub mod platform;
 pub mod requests;
 pub mod saves;
+pub mod screenshots;
 pub mod social;
 pub mod system;

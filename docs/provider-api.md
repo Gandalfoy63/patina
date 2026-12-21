@@ -159,6 +159,10 @@ The feed is stored once and built for each viewer on every read, so a later priv
 | `GET /social/compatibility?game_key=` | | `GameCompatibility`: the newest 200 compatibility reports (`author`, `emulator_id`, `rating`, `note`, `updated_at`), the viewer's own in `mine` |
 | `PUT /social/compatibility` | `CompatReportUpdate` (`game`, `emulator_id` of lowercase letters, digits and dashes, `rating` one of `perfect`, `playable`, `in_game`, `menus`, `broken`, `note` up to 500 characters or empty) | `204`; one report per person, game and emulator |
 | `DELETE /social/compatibility?game_key=&emulator_id=` | | `204` |
+| `GET /screenshots?game_key=` | | `DepotScreenshot[]` of the caller's person only (`id`, `game_key`, `taken_at`, `size_bytes`, `format` png, jpeg or webp, SHA-256 `checksum`), newest 500; `game_key` optional |
+| `POST /screenshots?game_key=&taken_at=` | the picture, raw, with `x-patina-sha256` | `201 DepotScreenshot`, or `200` with the stored one when the person already has this checksum. PNG, JPEG or WebP by its first bytes, 40 MiB at most, 4 GiB per person (`quota_reached` beyond); counts against the download rate limit |
+| `GET /screenshots/{id}/file` | | The picture with its own `Content-Type` and `X-Content-Type-Options: nosniff`; `404` for anyone else's |
+| `DELETE /screenshots/{id}` | | `204`; `404` for anyone else's |
 
 An entry, its reactions and its comments are `404` to a viewer who may not see the entry.
 
