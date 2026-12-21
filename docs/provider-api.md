@@ -251,6 +251,18 @@ A goal, a window of up to 90 days and a result board. Types are in `crates/core/
 
 Live event: `challenges_changed` to the group's members, or to everyone for a Depot-wide challenge.
 
+## Public profile pages
+
+A read-only web page of a person's profile, off by default, shared by a secret link (owner's choice in `docs/decisions.md`). Types are in `crates/core/src/social.rs`. The link holds 64 hex digits (256 random bits); the Depot stores only their SHA-256, so the launcher shows the link once. The page is served at the Depot's root, not under `/api/v1`, and is the one route a visitor reaches without a client key; the access-mode check still applies, so it opens from outside the home network only on a public Depot.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/public-link` | | `PublicLinkStatus` (`is_on`, `created_at`) |
+| `PUT /social/public-link` | | `PublicLink` (`path`: `/p/` and the token). Turns the page on, or replaces the link: the old one stops working |
+| `DELETE /social/public-link` | | `204`: the page is off |
+| `GET /p/{token}` (no key) | | `200` HTML in English or French from `Accept-Language`: the name and member date, the status and bio when the profile section is set to `community`, and playtime, games played, games beaten and recent games when stats are. Never presence, chat or hidden games. No scripts, no cookies, `Cache-Control: no-store`, `noindex`. `404` for an unknown or malformed token. `429` past 120 views in 15 minutes from one address, found or not |
+| `GET /p/style.css` (no key) | | The page's stylesheet, built from the raw scales in `packages/ui/src/tokens.css` |
+
 ## Game invites
 
 A person invites up to 8 friends to a game, optionally with where they host netplay. The Depot only passes the invite: the game goes straight between the two computers, on their network or a VPN. Types are in `crates/core/src/netplay.rs`. An invite waits 30 minutes.

@@ -209,6 +209,23 @@ pub struct HiddenGameUpdate {
 }
 
 /// Free text: no control characters except line breaks in a bio.
+/// The viewer's public profile page: off by default.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PublicLinkStatus {
+    pub is_on: bool,
+    #[ts(type = "number | null")]
+    pub created_at: Option<i64>,
+}
+
+/// A new secret link, shown once: the Depot keeps only its hash.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PublicLink {
+    /// The page's path on the Depot, `/p/` and 64 hex digits.
+    pub path: String,
+}
+
 pub fn is_valid_text(text: &str, max_characters: usize, allows_lines: bool) -> bool {
     text.chars().count() <= max_characters
         && !text
