@@ -147,3 +147,95 @@ mod tests {
         assert_eq!(DiscordLoginStatus::parse("other"), None);
     }
 }
+
+/// The language of the bot's channel posts; command replies follow each
+/// person's Discord language.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum BotLanguage {
+    #[default]
+    En,
+    Fr,
+}
+
+/// Where the Discord bot posts: a channel id per kind of post, or nothing.
+/// Posts show only what the whole Depot community may see.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiscordBotSettings {
+    #[serde(default)]
+    pub language: BotLanguage,
+    /// Sessions of people whose activity is open to the community.
+    #[serde(default)]
+    pub activity_channel: Option<String>,
+    #[serde(default)]
+    pub played_together_channel: Option<String>,
+    #[serde(default)]
+    pub new_games_channel: Option<String>,
+    #[serde(default)]
+    pub requests_channel: Option<String>,
+    /// The Depot's year, on 1 January.
+    #[serde(default)]
+    pub recaps_channel: Option<String>,
+}
+
+impl DiscordBotSettings {
+    pub fn channels(&self) -> [&Option<String>; 5] {
+        [
+            &self.activity_channel,
+            &self.played_together_channel,
+            &self.new_games_channel,
+            &self.requests_channel,
+            &self.recaps_channel,
+        ]
+    }
+
+    /// Every channel is empty or a Discord id.
+    pub fn is_valid(&self) -> bool {
+        self.channels()
+            .into_iter()
+            .flatten()
+            .all(|channel| is_snowflake(channel))
+    }
+}
+
+/// Discord ids are snowflakes: 1 to 20 digits.
+pub fn is_snowflake(text: &str) -> bool {
+    const MAX_SNOWFLAKE_DIGITS: usize = 20;
+    !text.is_empty()
+        && text.len() <= MAX_SNOWFLAKE_DIGITS
+        && text.bytes().all(|byte| byte.is_ascii_digit())
+        && text.parse::<u64>().is_ok_and(|id| id > 0)
+}
+
+/// `GET /admin/discord/bot`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiscordBotStatus {
+    /// A bot token is set in the Depot's configuration.
+    pub is_configured: bool,
+    /// The bot is signed in to Discord now.
+    pub is_connected: bool,
+    pub settings: DiscordBotSettings,
+}
+
+#[cfg(test)]
+mod bot_tests {
+    use super::*;
+
+    #[test]
+    fn channels_are_snowflakes() {
+        assert!(is_snowflake("1093847562938475610"));
+        assert!(!is_snowflake("0"));
+        assert!(!is_snowflake("12a"));
+        assert!(!is_snowflake("123456789012345678901"));
+        let mut settings = DiscordBotSettings {
+            new_games_channel: Some("1093847562938475610".to_owned()),
+            ..DiscordBotSettings::default()
+        };
+        assert!(settings.is_valid());
+        settings.recaps_channel = Some("#general".to_owned());
+        assert!(!settings.is_valid());
+    }
+}

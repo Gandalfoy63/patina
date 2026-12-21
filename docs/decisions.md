@@ -153,3 +153,9 @@ Choice (owner's):
 - **Secret link, off by default**: a person who turns the public page on gets a link with a random 256-bit token; the Depot stores only its SHA-256, the person can regenerate it (the old link stops working) or turn the page off. There is no lookup by name, so profiles cannot be browsed or guessed. The page shows only sections the person set to everyone, never presence, chat or hidden games, is rate-limited per address, sends no cookies and never sets any. It is reachable from outside the home network only in public mode, like every Depot route.
 - **The bot runs inside the Depot**: same process and container, started only when the bot token is configured (a Docker secret or the host environment, never the database). It reads the Depot's data directly and goes through the same privacy rules as the API: nothing hidden from the feed reaches Discord. A Discord user can run commands only once their Discord account is linked to a Depot person.
 Why: a capability link keeps the page private to the people it is sent to while staying shareable, and one process means one set of privacy rules and one thing to deploy.
+
+## 2026-12-21: The Discord bot's TLS goes through the system OpenSSL
+
+Context: the bot uses serenity 0.12.5 and poise 0.7.1, the current releases. serenity's rustls backend pins rustls 0.22 and rustls-webpki 0.102, which have seven open advisories (RUSTSEC-2026-0049, 0098, 0099, 0104, 0346, 0349, 0382) and no patched 0.22 or 0.102 release, so `cargo deny` refuses them.
+Choice: serenity's `native_tls_backend`, which links the system OpenSSL (Debian's `libssl3t64` in the image, `libssl-dev` to build). The rest of the Depot stays on rustls 0.23.
+Why: Depot security comes first, and OpenSSL gets Debian's security updates. Revisit when serenity moves to rustls 0.23: then drop OpenSSL from the image.

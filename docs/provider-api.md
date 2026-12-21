@@ -260,6 +260,20 @@ Yearly recaps, types in `crates/core/src/recap.rs`. A year is open from 1 Decemb
 | `GET /social/recap?year=` | | `PersonalRecap`: the friend the viewer played with longest in played-together entries (only when that friend's played-together section is visible to the viewer and neither hides the game), and the year's unlock fewest people on the Depot have, among games at least two people reported progress for |
 | `GET /social/depot-recap?year=` | | `DepotRecap`: total minutes and players, the five most played games and most active people, the five games most played together, new games added and requests fulfilled. Only people whose stats section is set to `community` count, by name or in totals; a played-together entry counts only when everyone in it does; hidden games never count |
 
+## Discord bot
+
+Not an HTTP API: the bot runs inside the Depot when `PATINA_DEPOT_DISCORD_BOT_TOKEN` (or `_FILE`) is set, signs in to Discord's gateway with the `GUILDS` intent only, and registers its slash commands globally. Commands answer only people whose Discord account the owner linked (`users.discord_id`), always as ephemeral replies, in the person's Discord language (English or French), with what that person may see on the Depot:
+
+| Command | Answer |
+| --- | --- |
+| `/request game [platform]` | Creates or joins a request, as `POST /requests` would; PC by default |
+| `/status [request]` | The person's followed requests and their status |
+| `/recap [user]` | The Depot's latest open year, or that person's year when their stats are visible to the caller |
+| `/whoplays game` | People whose stats the caller may see who played a game by that title, hidden games left out |
+| `/profile [user]` | Name, then status and bio, stats and recent games as the caller may see them |
+
+Every minute the bot posts new feed entries to the channels the owner chose, once each (a cursor in `settings`; a new bot starts from now). A channel may hold people who are not friends, so a post shows only what the whole community may see: sessions of people whose activity is `community`, played-together entries whose people all opened that section to `community`, and new games and fulfilled requests only for games every active account may download (a fulfilled request also needs its author's activity open). Sessions wait 15 minutes after they stop growing. On 1 January the bot posts the Depot's recap of the year before. Posts never mention anyone, escape markdown and stay under 2000 characters.
+
 ## Public profile pages
 
 A read-only web page of a person's profile, off by default, shared by a secret link (owner's choice in `docs/decisions.md`). Types are in `crates/core/src/social.rs`. The link holds 64 hex digits (256 random bits); the Depot stores only their SHA-256, so the launcher shows the link once. The page is served at the Depot's root, not under `/api/v1`, and is the one route a visitor reaches without a client key; the access-mode check still applies, so it opens from outside the home network only on a public Depot.
@@ -334,6 +348,8 @@ Under `/api/v1/admin`.
 | `POST /discord/requests/{id}/approve` | `ApproveDiscordRequest` (`user_id` or `username`) | `204`. Links the account to a person without one, or creates a person with its Discord name. `409` for a taken username or a person already linked. The account signs in again to get a key |
 | `DELETE /discord/requests/{id}` | | `204`: declines; signing in again asks again |
 | `DELETE /users/{id}/discord` | | `204`: Discord no longer signs the person in. Their keys stay |
+| `GET /discord/bot` | | `DiscordBotStatus`: whether a bot token is configured, whether the bot is signed in to Discord now, and its `DiscordBotSettings` |
+| `PUT /discord/bot` | `DiscordBotSettings` (`language`: `en` or `fr`; `activity_channel`, `played_together_channel`, `new_games_channel`, `requests_channel`, `recaps_channel`: a Discord channel id or empty) | `204`. `422` when a channel is not 1 to 20 digits. Read before each post |
 | `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
 | `DELETE /keys/{id}` | | `204`, key revoked |
 | `GET /settings` | | `DepotSettings` |
