@@ -159,3 +159,12 @@ Why: a capability link keeps the page private to the people it is sent to while 
 Context: the bot uses serenity 0.12.5 and poise 0.7.1, the current releases. serenity's rustls backend pins rustls 0.22 and rustls-webpki 0.102, which have seven open advisories (RUSTSEC-2026-0049, 0098, 0099, 0104, 0346, 0349, 0382) and no patched 0.22 or 0.102 release, so `cargo deny` refuses them.
 Choice: serenity's `native_tls_backend`, which links the system OpenSSL (Debian's `libssl3t64` in the image, `libssl-dev` to build). The rest of the Depot stays on rustls 0.23.
 Why: Depot security comes first, and OpenSSL gets Debian's security updates. Revisit when serenity moves to rustls 0.23: then drop OpenSSL from the image.
+
+## 2026-12-21: Overlay, clips and plugins (milestone 11)
+
+Context: milestone 11 adds an in-game overlay, a rolling replay buffer with automatic clips, and WebAssembly plugins. Each choice shapes what runs next to games and what third-party code can do.
+Choice (owner's):
+- **Overlay, both ways**: a transparent always-on-top Patina window is the default on every platform (on Linux through gamescope where it runs, otherwise notifications only). On Windows a game can also be opted in, per game, to an injected overlay that hooks the game's rendering, for exclusive fullscreen. Injection is never offered for a game Patina detects anti-cheat in (files in its install folder, or Steam's anti-cheat category); those get the window or notifications.
+- **Clips through external recorders**: gpu-screen-recorder on Linux (replay mode, `-r` seconds, saved on SIGUSR1, NVENC or VA-API), FFmpeg on Windows (Desktop Duplication through the `ddagrab` filter, NVENC or AMF, a rolling segment buffer cut on save). Patina finds gpu-screen-recorder from the system or Flatpak, and downloads FFmpeg from BtbN's builds after checking the release's `checksums.sha256`. Clips stay on the device; recording is off until the user turns it on.
+- **Plugins on Wasmtime with a WIT contract**: plugins are WebAssembly components against a versioned WIT world. They get no file, clock or network access of their own: Patina offers host calls (fetch to the hosts the plugin declared and the user approved), checked on every call.
+Why: no injection by default keeps games and accounts safe; proven recorders get hardware encoding right on every GPU; the component model gives a typed, versioned contract that third parties can target from several languages.
