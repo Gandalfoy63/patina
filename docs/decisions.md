@@ -145,3 +145,11 @@ Choice (owner's):
   Built 2026-12-21 with one refinement: the browser link carries a one-time code, not the key. The launcher keeps a random verifier and sends only its SHA-256, so a key never shows in browser history and a code is worthless to anyone else (the PKCE pattern).
 - **Update signing**: the owner generates the Tauri updater key pair and keeps the private key as a GitHub Actions secret; it is never in the repository and Claude never creates or reads it. Only the public key is committed.
 Why: requests keep friends-only privacy meaningful on a Depot shared with acquaintances; thumbs are quick with a controller; one launcher auth model keeps every Depot check in one place.
+
+## 2026-12-21: Public profile links and the Discord bot
+
+Context: milestone 10 adds a read-only profile page for visitors without a Depot key, and a Discord bot with slash commands. The first is the only Depot route without a client key; the second runs code against the Depot's data for people on Discord.
+Choice (owner's):
+- **Secret link, off by default**: a person who turns the public page on gets a link with a random 256-bit token; the Depot stores only its SHA-256, the person can regenerate it (the old link stops working) or turn the page off. There is no lookup by name, so profiles cannot be browsed or guessed. The page shows only sections the person set to everyone, never presence, chat or hidden games, is rate-limited per address, sends no cookies and never sets any. It is reachable from outside the home network only in public mode, like every Depot route.
+- **The bot runs inside the Depot**: same process and container, started only when the bot token is configured (a Docker secret or the host environment, never the database). It reads the Depot's data directly and goes through the same privacy rules as the API: nothing hidden from the feed reaches Discord. A Discord user can run commands only once their Discord account is linked to a Depot person.
+Why: a capability link keeps the page private to the people it is sent to while staying shareable, and one process means one set of privacy rules and one thing to deploy.
