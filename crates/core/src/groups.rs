@@ -143,6 +143,95 @@ pub struct GroupMessagePage {
     pub next_before: Option<i64>,
 }
 
+pub const MAX_EVENT_TITLE_CHARACTERS: usize = 100;
+pub const MIN_EVENT_MINUTES: u32 = 15;
+pub const MAX_EVENT_MINUTES: u32 = 12 * 60;
+/// How far ahead an event may be planned.
+pub const MAX_EVENT_DAYS_AHEAD: i64 = 365;
+/// Upcoming events one group may have.
+pub const MAX_UPCOMING_EVENTS: i64 = 50;
+/// The reminder goes out this long before an event starts.
+pub const EVENT_REMINDER_SECONDS: i64 = 15 * 60;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum Rsvp {
+    Going,
+    Maybe,
+    NotGoing,
+}
+
+impl Rsvp {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Going => "going",
+            Self::Maybe => "maybe",
+            Self::NotGoing => "not_going",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "going" => Some(Self::Going),
+            "maybe" => Some(Self::Maybe),
+            "not_going" => Some(Self::NotGoing),
+            _ => None,
+        }
+    }
+}
+
+/// A scheduled game night in a group.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GroupEvent {
+    #[ts(type = "number")]
+    pub id: i64,
+    #[ts(type = "number")]
+    pub group_id: i64,
+    pub group_name: String,
+    pub title: String,
+    pub game: Option<PresenceGame>,
+    #[ts(type = "number")]
+    pub starts_at: i64,
+    pub duration_minutes: u32,
+    pub created_by: PersonRef,
+    pub going: Vec<PersonRef>,
+    pub maybe: Vec<PersonRef>,
+    pub not_going: u32,
+    pub my_rsvp: Option<Rsvp>,
+    /// The viewer created it or moderates the group.
+    pub can_edit: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct NewGroupEvent {
+    pub title: String,
+    pub game: Option<PresenceGame>,
+    #[ts(type = "number")]
+    pub starts_at: i64,
+    pub duration_minutes: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RsvpUpdate {
+    /// Empty takes the answer back.
+    pub rsvp: Option<Rsvp>,
+}
+
+/// Checks an event against the clock: it starts in the next year, not in the past.
+pub fn is_valid_event(event: &NewGroupEvent, now: i64) -> bool {
+    const SECONDS_PER_DAY: i64 = 24 * 60 * 60;
+    is_valid_writing(&event.title, MAX_EVENT_TITLE_CHARACTERS)
+        && !event.title.contains('\n')
+        && event.game.as_ref().is_none_or(crate::social::is_valid_game)
+        && (MIN_EVENT_MINUTES..=MAX_EVENT_MINUTES).contains(&event.duration_minutes)
+        && event.starts_at >= now
+        && event.starts_at <= now + MAX_EVENT_DAYS_AHEAD * SECONDS_PER_DAY
+}
+
 pub fn is_valid_group(update: &GroupUpdate) -> bool {
     is_valid_writing(&update.name, MAX_GROUP_NAME_CHARACTERS)
         && !update.name.contains('\n')
@@ -173,6 +262,28 @@ mod tests {
         assert!(!is_valid_group(&group(
             &"a".repeat(MAX_GROUP_NAME_CHARACTERS + 1)
         )));
+    }
+
+    #[test]
+    fn events_start_in_the_coming_year() {
+        let now = 1_800_000_000;
+        let event = |starts_at, duration_minutes| NewGroupEvent {
+            title: "Kart night".to_owned(),
+            game: None,
+            starts_at,
+            duration_minutes,
+        };
+        assert!(is_valid_event(&event(now + 3600, 120), now));
+        assert!(!is_valid_event(&event(now - 1, 120), now), "in the past");
+        assert!(
+            !is_valid_event(&event(now + 400 * 86_400, 120), now),
+            "too far"
+        );
+        assert!(!is_valid_event(&event(now + 3600, 5), now), "too short");
+        assert!(!is_valid_event(
+            &event(now + 3600, MAX_EVENT_MINUTES + 1),
+            now
+        ));
     }
 
     #[test]

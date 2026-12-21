@@ -57,6 +57,12 @@ pub enum LiveEvent {
         /// A new message from someone else, worth a notification.
         is_new_message: bool,
     },
+    /// A group event this person answered going or maybe is close or starting.
+    EventReminder {
+        #[ts(type = "number")]
+        event_id: i64,
+        is_starting: bool,
+    },
     /// Someone invited this person to a group.
     GroupInviteReceived {
         #[ts(type = "number")]

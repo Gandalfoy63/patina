@@ -210,6 +210,17 @@ Groups with a name, members with roles, a chat channel and a shared list of game
 | `PUT /social/groups/{id}/read` | | `204`: messages so far are read |
 | `DELETE /social/groups/{id}/messages/{message_id}` | | `204`: the author or a moderator empties the message, which keeps its place |
 
+Events are scheduled game nights in a group (`GroupEvent`). Any member plans one (`NewGroupEvent`: one-line `title` up to 100 characters, optional `game`, `starts_at` from now to a year ahead, `duration_minutes` from 15 to 720) and answers `going` automatically; its creator or a moderator edits or cancels it. A group has 50 upcoming events at most. The Depot sends `event_reminder` (`event_id`, `is_starting` false) 15 minutes before the start and again (`is_starting` true) at the start, to members who answered going or maybe; moving the start sends them again. A start missed by more than 10 minutes while the Depot was down is not announced.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /social/events` | | `GroupEvent[]` of this person's groups that have not ended, soonest first, 100 at most |
+| `GET /social/groups/{id}/events` | | The same for one group. Members |
+| `POST /social/groups/{id}/events` | `NewGroupEvent` | `201` and the `GroupEvent`. `422` for a start in the past or over a year ahead, `409` past 50 upcoming events |
+| `PUT /social/events/{id}` | `NewGroupEvent` | `200` and the `GroupEvent`. Creator or moderator |
+| `DELETE /social/events/{id}` | | `204`. Creator or moderator |
+| `PUT /social/events/{id}/rsvp` | `RsvpUpdate` (`rsvp`: `going`, `maybe`, `not_going` or empty to take it back) | `200` and the `GroupEvent`. `409` once the event is over |
+
 Live events: `group_changed` (`group_id`, `is_new_message`) to every member when members, games, the group or its messages change, and to a person removed or whose invite was cancelled; `group_invite_received` (`group_id`) to the invited person.
 
 ## Game invites
