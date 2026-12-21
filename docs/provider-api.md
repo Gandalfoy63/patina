@@ -156,6 +156,9 @@ The feed is stored once and built for each viewer on every read, so a later priv
 | `GET /social/reviews?game_key=` | | `GameReviews`: thumbs up and down counts, the newest 200 reviews, the viewer's own apart |
 | `PUT /social/reviews` | `ReviewUpdate` (`game`, `is_positive`, `body` up to 4000 characters or empty) | `204`; one review per person and game |
 | `DELETE /social/reviews?game_key=` | | `204` |
+| `GET /social/compatibility?game_key=` | | `GameCompatibility`: the newest 200 compatibility reports (`author`, `emulator_id`, `rating`, `note`, `updated_at`), the viewer's own in `mine` |
+| `PUT /social/compatibility` | `CompatReportUpdate` (`game`, `emulator_id` of lowercase letters, digits and dashes, `rating` one of `perfect`, `playable`, `in_game`, `menus`, `broken`, `note` up to 500 characters or empty) | `204`; one report per person, game and emulator |
+| `DELETE /social/compatibility?game_key=&emulator_id=` | | `204` |
 
 An entry, its reactions and its comments are `404` to a viewer who may not see the entry.
 
