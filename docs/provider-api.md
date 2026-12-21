@@ -64,6 +64,26 @@ System files follow game access: a key sees them when its user can see every gam
 
 Only paths recorded by a scan are served, and only when they still resolve to a regular file inside the game folder. Links are never listed or served.
 
+## Requests
+
+People ask the owner for a game or a system file. Everyone asking for the same thing follows one request: the same kind and platform, and the same catalog key (`steam:620`) or the same title ignoring case and spacing. A follower sees how many people follow, never who. A status timeline records each step: `requested`, `approved`, `ready` for a request the owner fulfils by hand; `searching`, `found`, `downloading` and `importing` come between `approved` and `ready` when the Depot fetches the game itself. `declined` and `cancelled` close a request. Fulfilling a game request gives every follower access to the game. A person follows at most 25 open requests.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `GET /requests` | | `DepotRequest[]` the key's user follows, latest change first, each with its timeline. `game_id` is set once ready |
+| `POST /requests` | `CreateRequest` | `201` and the `DepotRequest`: a new request, or the open one for the same thing, now followed. Asking again changes nothing. `409` when the person can already download a ready game of that name, or follows 25 open requests |
+| `GET /requests/open?catalog_key=<key>` | | `OpenRequest` or `null`: the open request for a catalog game, whoever made it, so the launcher offers **Notify me** |
+| `DELETE /requests/{id}` | | `204`; the person stops following. A request nobody follows any more, and not yet ready, is cancelled. `404` for a request the key's user does not follow |
+
+Owner endpoints, under `/admin`:
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `GET /requests` | | `AdminRequest[]`, latest change first, with followers (name, whether they asked first, their note) and timeline |
+| `POST /requests/{id}/approve` | | `204`. `409` unless the request is `requested` |
+| `POST /requests/{id}/decline` | `DeclineRequest` | `204`. The optional reason (300 characters) is shown to followers. `409` for a closed request |
+| `POST /requests/{id}/fulfil` | `FulfilRequest` | `204`. A game request names the game (a build id or game id); every follower who does not see every game is given it. A system file request needs none. `409` for a closed request |
+
 ## Admin endpoints (owner session)
 
 Under `/api/v1/admin`.
@@ -96,7 +116,7 @@ Under `/api/v1/admin`.
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
 | `DELETE /setup-reports/{id}` | | `204`; dismissed |
-| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work, library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, with the path or inbox name concerned) and the backup schedule (`BackupStatus`) |
+| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work (including requests to approve), library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, with the path or inbox name concerned) and the backup schedule (`BackupStatus`) |
 
 ## Library
 

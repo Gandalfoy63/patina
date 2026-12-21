@@ -437,6 +437,9 @@ pub struct PendingWork {
     pub games_without_executable: u32,
     pub games_without_setup: u32,
     pub setup_reports: u32,
+    /// Requests waiting for the owner to approve or decline.
+    #[serde(default)]
+    pub requests_to_approve: u32,
 }
 
 /// `GET /api/v1/admin/dashboard`.

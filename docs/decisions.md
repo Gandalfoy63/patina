@@ -93,3 +93,11 @@ Choice:
 - **Builds** (owner's choice): a new build of a hosted game becomes the current one, and the previous build stays downloadable until the owner deletes it in the admin UI. Players can roll back, and delta updates (milestone 8) can be computed from it. Each build is its own folder in the usual layout, `<storage>/<platform>/<format>/<game>/` for the first one and a version folder beside it for later ones, tied together by the game id in `.patina/game.json`.
 - **System files** (owner's choice): a person may download a platform's system files when they can see at least one game for that platform; people who see all games get all of them. They live under `<storage>/<platform>/system/<kind>/`, are never listed to anyone else, and the launcher installs them only into the emulator folder that needs them.
 Why: rollback and later deltas are worth the disk space, and system files only matter to people who can play the platform, so a separate permission would be one more thing to forget.
+
+## 2026-12-21: Depot requests
+
+Context: milestone 5 lets people linked to a Depot ask its owner for games and system files. Decided without asking, as neither choice is expensive to undo.
+Choice:
+- **One request per thing**: people asking for the same game (same catalog key, or same title and platform) or the same system file follow one request. The second person sees **Notify me** in place of **Request game**. Followers see how many people follow, never who; the owner sees everyone and their notes.
+- **Fulfilling grants access**: when the owner marks a game request ready with the game that answers it, every follower is given that game, so nobody has to change access by hand.
+Why: the owner answers each wish once, and a request the owner fulfilled should end with the game in the person's library.

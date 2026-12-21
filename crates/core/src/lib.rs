@@ -8,4 +8,5 @@ pub mod api;
 pub mod game;
 pub mod manifest;
 pub mod platform;
+pub mod requests;
 pub mod system;
