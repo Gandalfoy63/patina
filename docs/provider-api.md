@@ -82,10 +82,14 @@ Under `/api/v1/admin`.
 | `GET /games` | | `AdminGame[]`, review first |
 | `PATCH /games/{id}` | `UpdateGameRequest` | `AdminGame`. The executable must be one of the game's files; a PC game needs one before it is `ready` |
 | `GET /games/{id}/executables` | | `ExecutableCandidate[]`, likeliest first |
+| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, inbox items (`ImportItem`: name, size, folder or archive, `ImportGuess` of title, platform and format, and `waiting`, `importing` or `failed` with a reason), and the platforms with their formats |
+| `PUT /imports/files/{name}` | The raw file | `201`. Streams to the inbox under a hidden name, renamed when complete. `422` over the size limit or for a name with a slash, a leading dot or a character Windows refuses; `409` when the name is taken or imports are off |
+| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z) or moves the item into `library/<platform>/<format>/<title>/` with a `.patina/game.json`, then scans. The game waits in review. A failure shows on the item and raises an `import_failed` alert |
+| `DELETE /imports/files/{name}` | | `204`; the item leaves the inbox and its alert closes |
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
 | `DELETE /setup-reports/{id}` | | `204`; dismissed |
-| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work, library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, with the path concerned) and the backup schedule (`BackupStatus`) |
+| `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work, library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, with the path or inbox name concerned) and the backup schedule (`BackupStatus`) |
 
 ## Library
 

@@ -390,6 +390,73 @@ pub struct Dashboard {
     pub backup: BackupStatus,
 }
 
+/// `GET /api/v1/admin/imports`: what waits in the import inbox.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportInbox {
+    /// False when `PATINA_DEPOT_IMPORT_DIR` is not set.
+    pub is_enabled: bool,
+    /// Largest upload, and largest unpacked archive, in bytes.
+    #[ts(type = "number")]
+    pub max_bytes: i64,
+    pub items: Vec<ImportItem>,
+    /// Platforms an import can go to, with the formats each one takes.
+    pub platforms: Vec<ImportPlatform>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportPlatform {
+    pub platform: Platform,
+    pub formats: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportItem {
+    /// File or folder name in the inbox.
+    pub name: String,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub is_folder: bool,
+    pub is_archive: bool,
+    pub guess: ImportGuess,
+    pub state: ImportState,
+}
+
+/// What the Depot makes of an item; the owner confirms or corrects it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportGuess {
+    pub title: String,
+    pub platform: Option<Platform>,
+    pub format: Option<String>,
+    /// The file's hash is in a No-Intro or Redump DAT, which gave the title.
+    pub is_verified: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum ImportState {
+    Waiting,
+    Importing,
+    /// The reason is written for the owner and never holds a path.
+    Failed {
+        reason: String,
+    },
+}
+
+/// `POST /api/v1/admin/imports/files/{name}/import`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportRequest {
+    pub title: String,
+    pub platform: Platform,
+    /// One of the platform's formats; `native` for PC games.
+    pub format: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -402,6 +469,8 @@ pub enum AlertKind {
     ScanFailed,
     /// The last scheduled backup failed.
     BackupFailed,
+    /// An item in the import inbox could not be imported; the subject is its name.
+    ImportFailed,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

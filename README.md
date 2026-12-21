@@ -10,7 +10,7 @@ Runs on Windows, Linux and the Steam Deck. Licensed under GPL-3.0.
 
 ## Status
 
-Early development. Milestones 1 to 3 are done: the library with Steam import, game pages and launching; metadata, ROM folders and emulators; Discover with taste profiles, profiles and stats. Milestone 4, the Depot, is in progress: accounts, client keys, game hosting, the admin page, the Docker image and downloads to the launcher work.
+Early development. Milestones 1 to 3 are done: the library with Steam import, game pages and launching; metadata, ROM folders and emulators; Discover with taste profiles, profiles and stats. Milestone 4, the Depot, is in progress: accounts, client keys, game hosting and imports, the admin page, backups, health alerts, the Docker image and downloads to the launcher work.
 
 ## Build and run
 
@@ -38,7 +38,7 @@ docker compose up -d --build
 docker compose exec depot patina-depot owner set <name>   # type the owner password
 ```
 
-Open `https://<address>:8787/admin/` and sign in. The certificate is self-signed: launchers pin it through the link you send them, and your browser asks you to accept it once. Put games in the platform and format folders the launcher uses (`pc/native/<game>`, `ps2/iso/<game>`), then add people and send each of them a key link from the admin page.
+Open `https://<address>:8787/admin/` and sign in. The certificate is self-signed: launchers pin it through the link you send them, and your browser asks you to accept it once. Put games in the platform and format folders the launcher uses (`pc/native/<game>`, `ps2/iso/<game>`), or upload them on the admin page's Imports screen, which unpacks zip and 7z archives into the `depot-import` volume. Then add people and send each of them a key link from the admin page.
 
 The container runs as a non-root user with a read-only root file system; the database and certificate live in the `depot-data` volume. Never put secrets in `compose.yaml`: TLS files for public mode come from Docker secrets (`PATINA_DEPOT_TLS_CERT_FILE`, `PATINA_DEPOT_TLS_KEY_FILE`).
 

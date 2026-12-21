@@ -128,6 +128,30 @@ impl LibrarySource for LibraryFolderSource {
     }
 }
 
+/// Characters Windows refuses in file names.
+const UNSAFE_NAME_CHARACTERS: &[char] = &['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+
+/// A folder name for a game title, safe on Windows and Linux.
+pub fn folder_name(title: &str) -> String {
+    let replaced: String = title
+        .chars()
+        .map(|character| {
+            if UNSAFE_NAME_CHARACTERS.contains(&character) || character.is_control() {
+                ' '
+            } else {
+                character
+            }
+        })
+        .collect();
+    let trimmed = replaced.split_whitespace().collect::<Vec<_>>().join(" ");
+    let trimmed = trimmed.trim_end_matches('.').trim();
+    if trimmed.is_empty() {
+        "Game".to_owned()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
 /// Where a game belongs inside a library folder.
 pub fn game_folder(library: &Path, platform: Platform, format: &str, folder_name: &str) -> PathBuf {
     library
@@ -141,6 +165,13 @@ mod tests {
     use patina_core::manifest::{CURRENT_SCHEMA_VERSION, LaunchManifest};
 
     use super::*;
+
+    #[test]
+    fn folder_names_are_safe_on_windows() {
+        assert_eq!(folder_name("Halo: Combat Evolved?"), "Halo Combat Evolved");
+        assert_eq!(folder_name("Dots..."), "Dots");
+        assert_eq!(folder_name("///"), "Game");
+    }
 
     fn write_game(
         library: &Path,
