@@ -1,0 +1,57 @@
+//! Live events the Depot pushes to linked launchers over the WebSocket at
+//! `GET /api/v1/events`. See `docs/provider-api.md`.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+use crate::api::AlertKind;
+use crate::requests::RequestStatus;
+
+/// Seconds between the Depot's pings. A launcher that hears nothing for
+/// three of them reconnects.
+pub const PING_INTERVAL_SECONDS: u64 = 30;
+
+/// One message from the Depot. Events carry no file paths or other people's
+/// names: only what the receiving person may already see.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[serde(tag = "type", rename_all = "snake_case")]
+#[ts(export)]
+pub enum LiveEvent {
+    /// A request this person follows changed status.
+    RequestChanged {
+        #[ts(type = "number")]
+        request_id: i64,
+        title: String,
+        status: RequestStatus,
+    },
+    /// Games, builds or access changed: sync the catalog to see what is new.
+    LibraryChanged,
+    /// A health alert, for the people the owner chose to alert. Only its
+    /// kind: the subject may be a storage path, which never leaves the Depot.
+    Alert { kind: AlertKind },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn events_are_tagged_by_type() {
+        let event = LiveEvent::RequestChanged {
+            request_id: 4,
+            title: "Celeste".to_owned(),
+            status: RequestStatus::Ready,
+        };
+        let json = serde_json::to_string(&event).unwrap();
+        assert_eq!(
+            json,
+            r#"{"type":"request_changed","request_id":4,"title":"Celeste","status":"ready"}"#
+        );
+        assert_eq!(
+            serde_json::to_string(&LiveEvent::LibraryChanged).unwrap(),
+            r#"{"type":"library_changed"}"#
+        );
+        let back: LiveEvent = serde_json::from_str(&json).unwrap();
+        assert_eq!(back, event);
+    }
+}

@@ -5,6 +5,7 @@
 //! TypeScript types are generated with `cargo test -p patina-core`.
 
 pub mod api;
+pub mod events;
 pub mod game;
 pub mod manifest;
 pub mod platform;

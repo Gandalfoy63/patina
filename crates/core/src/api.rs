@@ -116,6 +116,9 @@ pub struct DepotUser {
     /// When false, the user sees only `game_ids`.
     pub can_see_all_games: bool,
     pub game_ids: Vec<String>,
+    /// Their launchers show the Depot's health alerts.
+    #[serde(default)]
+    pub receives_alerts: bool,
 }
 
 /// `PUT /api/v1/admin/users/{id}/access`.
@@ -142,6 +145,8 @@ pub struct UpdateUserRequest {
     pub display_name: Option<String>,
     #[serde(default)]
     pub is_disabled: Option<bool>,
+    #[serde(default)]
+    pub receives_alerts: Option<bool>,
 }
 
 /// `POST /api/v1/admin/users/{id}/keys`.

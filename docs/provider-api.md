@@ -64,6 +64,18 @@ System files follow game access: a key sees them when its user can see every gam
 
 Only paths recorded by a scan are served, and only when they still resolve to a regular file inside the game folder. Links are never listed or served.
 
+## Live events
+
+`GET /events` with the client key upgrades to a WebSocket. The Depot sends `LiveEvent` messages as JSON text, tagged by `type`, and a ping every 30 seconds; a launcher that hears nothing for 90 seconds reconnects. Launchers send nothing but pongs and closes (4 KiB at most). A key holds at most 4 connections and the Depot 512; beyond that the upgrade is refused with `429`. The key is checked again at each ping, so a revoked key or a disabled person is disconnected within 30 seconds.
+
+| `type` | Fields | Sent to |
+| --- | --- | --- |
+| `request_changed` | `request_id`, `title`, `status` | The request's followers, when the owner approves, declines or fulfils it |
+| `library_changed` | | Everyone, when hashing finishes new files, a build is deleted, a game is edited, access changes or a request is fulfilled. The launcher syncs `GET /games` |
+| `alert` | `kind` (`AlertKind`) | People the owner set `receives_alerts` for, when a health alert opens. Never the path or name it concerns |
+
+A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
+
 ## Requests
 
 People ask the owner for a game or a system file. Everyone asking for the same thing follows one request: the same kind and platform, and the same catalog key (`steam:620`) or the same title ignoring case and spacing. A follower sees how many people follow, never who. A status timeline records each step: `requested`, `approved`, `ready` for a request the owner fulfils by hand; `searching`, `found`, `downloading` and `importing` come between `approved` and `ready` when the Depot fetches the game itself. `declined` and `cancelled` close a request. Fulfilling a game request gives every follower access to the game. A person follows at most 25 open requests.
@@ -95,7 +107,7 @@ Under `/api/v1/admin`.
 | `DELETE /session` | | `204`, cookie removed |
 | `GET /users` | | `DepotUser[]` with their keys and game access |
 | `POST /users` | `CreateUserRequest` | `201 DepotUser`; `409` when the username is taken (case does not matter) |
-| `PATCH /users/{id}` | `UpdateUserRequest` | `DepotUser`. Disabling stops every key of the user |
+| `PATCH /users/{id}` | `UpdateUserRequest` | `DepotUser`. Disabling stops every key of the user. `receives_alerts` sends them health alerts over live events |
 | `DELETE /users/{id}` | | `204`, with their keys |
 | `PUT /users/{id}/access` | `UserAccessRequest` | `DepotUser`. Game ids are games (`family_id`), so access covers every build; unknown ids are ignored |
 | `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
