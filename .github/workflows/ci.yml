@@ -30,6 +30,20 @@ jobs:
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
+  windows-overlay:
+    # The overlay drawn inside games and its injector are Windows-only; the
+    # DLL needs the Windows SDK, so Linux runners cannot build it.
+    name: Windows overlay build, clippy
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy -p patina-overlay-hook -p patina-inject --all-targets -- -D warnings
+      - run: cargo test -p patina-inject
+      - run: cargo build --release -p patina-overlay-hook
+
   frontend:
     name: Frontend lint, typecheck, build
     runs-on: ubuntu-24.04
