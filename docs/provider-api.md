@@ -76,6 +76,7 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 | `social_changed` | | Everyone, when presence, a profile or privacy changes; the two people, when a friendship or request changes. The launcher refetches `GET /social/people` |
 | `friend_request_received` | `user_id` | The person asked, when someone sends them a friend request |
 | `feed_changed` | | Everyone, when an entry, reaction, comment or review is added or removed. The launcher refetches the feed and reviews |
+| `chat_changed` | `user_id`, `is_new_message` | Both people of a conversation, when a message is sent, read or deleted, or one blocks the other. `user_id` is the other person; `is_new_message` is true for the recipient of a new message |
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
 
@@ -149,6 +150,21 @@ An entry, its reactions and its comments are `404` to a viewer who may not see t
 - **Posts** show to `community` or `friends`. Reviews are for everyone on the Depot.
 - Hidden games and invisible mode make no played entries, and a game hidden later leaves the feed.
 
+## Chat
+
+Direct messages between friends. Types are in `crates/core/src/chat.rs`. The owner never reads conversations: only messages a recipient reported.
+
+| Endpoint | Body | Response |
+| --- | --- | --- |
+| `GET /chat/status` | | `ChatStatus`: unread total, and `limit` (`key_disabled` or `muted`, with `muted_until`) when the owner stops this key sending |
+| `GET /chat/conversations` | | `Conversation[]`: friends and anyone with messages, latest message first, with unread counts, `can_send` and `is_blocked` |
+| `GET /chat/conversations/{user_id}?before_id=` | | `ChatPage`: up to 50 messages, oldest first, and `next_before` for older ones |
+| `POST /chat/conversations/{user_id}` | `NewChatMessage` (`body` up to 2000 characters, optional `game`) | `201` and the `ChatMessage`. `409` unless they are friends and neither blocked the other, or when the owner muted the person or turned chat off for the key. `429` past 30 messages a minute |
+| `PUT /chat/conversations/{user_id}/read` | | `204`: their messages so far are read |
+| `DELETE /chat/messages/{id}` | | `204`: the sender empties the message, which keeps its place as deleted. `403` for the recipient |
+| `POST /chat/messages/{id}/report` | | `204`: the recipient reports it to the owner. `404` for anyone else |
+| `PUT /chat/blocks/{user_id}` | `BlockUpdate` (`is_blocked`) | `204`. Blocking stops messages both ways |
+
 ## Requests
 
 People ask the owner for a game or a system file. Everyone asking for the same thing follows one request: the same kind and platform, and the same catalog key (`steam:620`) or the same title ignoring case and spacing. A follower sees how many people follow, never who. A status timeline records each step: `requested`, `approved`, `ready` for a request the owner fulfils by hand; `searching`, `found`, `downloading` and `importing` come between `approved` and `ready` when the Depot fetches the game itself. `declined` and `cancelled` close a request. Fulfilling a game request gives every follower access to the game. A person follows at most 25 open requests.
@@ -188,9 +204,13 @@ Under `/api/v1/admin`.
 | `DELETE /session` | | `204`, cookie removed |
 | `GET /users` | | `DepotUser[]` with their keys and game access |
 | `POST /users` | `CreateUserRequest` | `201 DepotUser`; `409` when the username is taken (case does not matter) |
-| `PATCH /users/{id}` | `UpdateUserRequest` | `DepotUser`. Disabling stops every key of the user. `receives_alerts` sends them health alerts over live events |
+| `PATCH /users/{id}` | `UpdateUserRequest` | `DepotUser`. Disabling stops every key of the user. `receives_alerts` sends them health alerts over live events. `mute_chat_hours` stops their messages for up to 720 hours; 0 unmutes |
 | `DELETE /users/{id}` | | `204`, with their keys |
 | `PUT /users/{id}/access` | `UserAccessRequest` | `DepotUser`. Game ids are games (`family_id`), so access covers every build; unknown ids are ignored |
+| `PATCH /keys/{id}` | `UpdateKeyRequest` (`can_chat`) | `204`. Turns chat off or on for one key |
+| `GET /chat/reports` | | `ChatReport[]`: open reports with the message, who sent it to whom, oldest first |
+| `DELETE /chat/reports/{id}` | | `204`: dismisses the report |
+| `DELETE /chat/messages/{id}` | | `204`: empties the message and resolves its reports |
 | `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
 | `DELETE /keys/{id}` | | `204`, key revoked |
 | `GET /settings` | | `DepotSettings` |

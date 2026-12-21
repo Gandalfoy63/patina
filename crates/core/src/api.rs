@@ -100,6 +100,13 @@ pub struct ClientKeySummary {
     pub last_seen_at: Option<i64>,
     #[ts(type = "number | null")]
     pub revoked_at: Option<i64>,
+    /// The owner can turn chat off for one key.
+    #[serde(default = "can_chat_by_default")]
+    pub can_chat: bool,
+}
+
+fn can_chat_by_default() -> bool {
+    true
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -119,6 +126,10 @@ pub struct DepotUser {
     /// Their launchers show the Depot's health alerts.
     #[serde(default)]
     pub receives_alerts: bool,
+    /// Unix seconds; they cannot send messages before then.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub chat_muted_until: Option<i64>,
 }
 
 /// `PUT /api/v1/admin/users/{id}/access`.
@@ -147,6 +158,9 @@ pub struct UpdateUserRequest {
     pub is_disabled: Option<bool>,
     #[serde(default)]
     pub receives_alerts: Option<bool>,
+    /// Mutes their chat for this many hours from now; 0 unmutes.
+    #[serde(default)]
+    pub mute_chat_hours: Option<u32>,
 }
 
 /// `POST /api/v1/admin/users/{id}/keys`.
@@ -445,6 +459,9 @@ pub struct PendingWork {
     /// Requests waiting for the owner to approve or decline.
     #[serde(default)]
     pub requests_to_approve: u32,
+    /// Chat messages people reported.
+    #[serde(default)]
+    pub chat_reports: u32,
 }
 
 /// `GET /api/v1/admin/dashboard`.

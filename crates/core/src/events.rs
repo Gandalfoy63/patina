@@ -32,6 +32,14 @@ pub enum LiveEvent {
     /// The activity feed or a game's reviews changed: refetch them. It names
     /// nobody and nothing; the next fetch applies privacy.
     FeedChanged,
+    /// A message arrived in a conversation of this person, or one of theirs
+    /// was deleted or read. `user_id` is the other person.
+    ChatChanged {
+        #[ts(type = "number")]
+        user_id: i64,
+        /// A new message from them, worth a notification.
+        is_new_message: bool,
+    },
     /// Someone sent this person a friend request.
     FriendRequestReceived {
         #[ts(type = "number")]
