@@ -21,3 +21,27 @@ export function setMotionReduced(isReduced: boolean): void {
   if (isReduced) document.documentElement.dataset.motion = "reduce";
   else delete document.documentElement.dataset.motion;
 }
+
+const IMAGE_FADE_MS = 220;
+
+/**
+ * Fades every image in the first time it loads, instead of letting it snap
+ * into place. One listener for the whole document, so no component has to ask
+ * for it. An image already seen shows at once: lists that mount rows while
+ * scrolling must not blink. `data-still-images` on an ancestor opts out.
+ */
+export function installImageFade(): void {
+  const seen = new Set<string>();
+  document.addEventListener(
+    "load",
+    ({ target }) => {
+      if (!(target instanceof HTMLImageElement) || seen.has(target.currentSrc)) return;
+      seen.add(target.currentSrc);
+      if (isMotionReduced() || target.closest("[data-still-images]")) return;
+      // No end frame: it fades to whatever opacity the image has of its own.
+      target.animate([{ opacity: 0 }, {}], { duration: IMAGE_FADE_MS, easing: "ease-out" });
+    },
+    // Load events do not bubble, but they can be captured.
+    { capture: true },
+  );
+}

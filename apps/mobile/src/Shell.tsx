@@ -18,7 +18,7 @@ export function Shell() {
   const t = useT();
   return (
     <div className="flex h-full flex-col">
-      <main className="min-h-0 flex-1 overflow-y-auto p-4">
+      <main data-page className="min-h-0 flex-1 overflow-y-auto p-4">
         <Outlet />
       </main>
       <nav aria-label={t("nav-label")} className="border-border border-t bg-surface">
@@ -29,7 +29,7 @@ export function Shell() {
                 to={to}
                 className={({ isActive }) =>
                   cx(
-                    "flex min-h-12 flex-col items-center justify-center gap-1 py-2 text-xs outline-none focus-visible:ring-2 focus-visible:ring-focus",
+                    "flex min-h-12 flex-col items-center justify-center gap-1 py-2 text-xs transition-colors duration-(--duration-fast) ease-standard outline-none focus-visible:ring-2 focus-visible:ring-focus",
                     isActive ? "text-accent" : "text-fg-muted",
                   )
                 }

@@ -20,7 +20,7 @@ const FIRST_FIELD = "input:not([disabled]), select:not([disabled]), textarea:not
 const SIZE_CLASSES = {
   md: "m-auto max-w-lg rounded-lg border",
   lg: "m-auto max-w-3xl rounded-lg border",
-  side: "my-0 mr-0 ml-auto h-full max-h-none max-w-md border-l",
+  side: "panel-in my-0 mr-0 ml-auto h-full max-h-none max-w-md border-l",
 } as const;
 
 /**

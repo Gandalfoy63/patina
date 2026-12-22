@@ -7,6 +7,7 @@
     "./fluent": "./src/fluent.ts",
     "./classes": "./src/buttonClasses.ts",
     "./tokens.css": "./src/tokens.css",
+    "./motion.css": "./src/motion.css",
     "./brand/*": "./src/brand/*"
   },
   "scripts": {

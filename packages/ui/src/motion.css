@@ -1,0 +1,116 @@
+/*
+ * The apps' shared motion (owner's choice, 2026-12-22): everything arrives
+ * smoothly, in one voice. Transform and opacity only. In the base layer, so a
+ * component's own utilities always win.
+ *
+ * - [data-page] on a scrolling region: each section of the page rises in when
+ *   it mounts, on navigation and when loading ends, one just after the other.
+ * - .pop-in: menus, popovers, search results. Set transform-origin at the anchor.
+ * - .sheet-in / .panel-in: panels from the bottom / from the right.
+ * - .list-in on a list: its items rise in one after the other. Never on a
+ *   virtualized list, whose items mount while scrolling.
+ * - .fade-in: one element that replaces another in place.
+ */
+:root {
+  /* Quick to answer, long to settle. */
+  --ease-out-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  /* A slight overshoot, for small things that land: badges, checks, thumbs. */
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --motion-pop: 180ms;
+  --motion-enter: 360ms;
+  --motion-stagger: 35ms;
+}
+/* Durations collapse in tokens.css; without a stagger nothing arrives late either. */
+:root[data-motion="reduce"] {
+  --motion-stagger: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-stagger: 0ms;
+  }
+}
+
+@layer base {
+  [data-page] > * > :not(dialog, [data-page]),
+  .list-in > * {
+    animation: motion-rise var(--motion-enter) var(--ease-out-soft) backwards;
+    animation-delay: calc(var(--motion-index, 0) * var(--motion-stagger));
+  }
+  /* Past the eighth the wait would show: the rest arrive together. */
+  :is([data-page] > *, .list-in) > :nth-child(2) {
+    --motion-index: 1;
+  }
+  :is([data-page] > *, .list-in) > :nth-child(3) {
+    --motion-index: 2;
+  }
+  :is([data-page] > *, .list-in) > :nth-child(4) {
+    --motion-index: 3;
+  }
+  :is([data-page] > *, .list-in) > :nth-child(5) {
+    --motion-index: 4;
+  }
+  :is([data-page] > *, .list-in) > :nth-child(6) {
+    --motion-index: 5;
+  }
+  :is([data-page] > *, .list-in) > :nth-child(7) {
+    --motion-index: 6;
+  }
+  :is([data-page] > *, .list-in) > :nth-child(n + 8) {
+    --motion-index: 7;
+  }
+  .pop-in {
+    animation: motion-pop var(--motion-pop) var(--ease-out-soft) backwards;
+  }
+  .sheet-in {
+    animation: motion-sheet 300ms var(--ease-out-soft) backwards;
+  }
+  .panel-in {
+    animation: motion-panel 320ms var(--ease-out-soft) backwards;
+  }
+  .fade-in {
+    animation: motion-fade 200ms var(--ease-standard) backwards;
+  }
+  dialog[open] {
+    animation: motion-dialog 260ms var(--ease-out-soft) backwards;
+  }
+  dialog[open].panel-in {
+    animation: motion-panel 320ms var(--ease-out-soft) backwards;
+  }
+  dialog[open]::backdrop {
+    animation: motion-fade 200ms var(--ease-standard) backwards;
+  }
+}
+
+@keyframes motion-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes motion-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+}
+@keyframes motion-dialog {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+}
+@keyframes motion-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes motion-panel {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes motion-fade {
+  from {
+    opacity: 0;
+  }
+}
