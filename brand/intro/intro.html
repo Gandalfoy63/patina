@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Patina logo intro</title>
+<style>
+  :root { --ease-standard: cubic-bezier(0.2, 0, 0, 1); }
+  html, body { margin: 0; background: transparent; }
+  body.preview { background: #0f151f; display: flex; flex-wrap: wrap; gap: 32px; padding: 32px; }
+  body:not(.preview) svg { display: none; }
+  body:not(.preview) svg.shown { display: block; }
+  .fill-brand { fill: #65bff4; }
+  .fill-fg { fill: #d8e3eb; }
+/*
+ * The logo's intro (owner's choice, 2026-12-22): the P flies into the empty
+ * cartridge, the cartridge takes the knock, then the letters rise out of the
+ * baseline one at a time. About 1.6 s, once per mount. Transform and opacity
+ * only; reduced motion (tokens.css) jumps straight to the last frame.
+ */
+.patina-logo-intro .patina-logo-shell {
+  animation: patina-logo-fade 200ms var(--ease-standard) both;
+}
+.patina-logo-intro .patina-logo-fly {
+  animation: patina-logo-fly 400ms cubic-bezier(0.55, 0, 1, 0.45) 240ms both;
+}
+.patina-logo-intro .patina-logo-streaks {
+  transform-box: fill-box;
+  transform-origin: 100% 50%;
+  animation: patina-logo-streak 560ms linear 240ms both;
+}
+.patina-logo-intro .patina-logo-knock {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: patina-logo-knock 560ms var(--ease-standard) 640ms both;
+}
+.patina-logo-intro .patina-logo-letter {
+  animation: patina-logo-rise 300ms var(--ease-standard) both;
+  animation-delay: calc(1120ms + var(--patina-letter) * 50ms);
+}
+
+@keyframes patina-logo-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Accelerates all the way, so it lands as a hit. */
+@keyframes patina-logo-fly {
+  from {
+    transform: translateX(-320px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+/* Streaks stretch during the flight, then snap into the P on impact. */
+@keyframes patina-logo-streak {
+  from {
+    transform: scaleX(0.4);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  70% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+/* Knockback: shoved right and tipped, one rebound, then settled. */
+@keyframes patina-logo-knock {
+  from {
+    transform: translateX(0) rotate(0);
+  }
+  16% {
+    transform: translateX(18px) rotate(5deg);
+  }
+  44% {
+    transform: translateX(-5px) rotate(-1.5deg);
+  }
+  70% {
+    transform: translateX(2px) rotate(0.5deg);
+  }
+  to {
+    transform: translateX(0) rotate(0);
+  }
+}
+@keyframes patina-logo-rise {
+  from {
+    transform: translateY(100px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+</style>
+</head>
+<body>
+<svg id="mark" class="patina-logo-intro" viewBox="0 0 256 256" width="512" height="512">
+      <defs>
+        <mask id="mark-hole" maskUnits="userSpaceOnUse" x="-640" y="-320" width="1280" height="896">
+          <rect x="-640" y="-320" width="1280" height="896" fill="white"/>
+          <path class="patina-logo-fly" fill-rule="evenodd" d="M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z" fill="black"/>
+        </mask>
+        <mask id="mark-outside" maskUnits="userSpaceOnUse" x="-640" y="-320" width="1280" height="896">
+          <rect x="-640" y="-320" width="1280" height="896" fill="white"/>
+          <path d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z" fill="black"/>
+        </mask>
+      </defs>
+      <g class="patina-logo-knock">
+        <path class="patina-logo-shell fill-brand" d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z" mask="url(#mark-hole)"/>
+      </g>
+      <g mask="url(#mark-outside)">
+        <g class="patina-logo-fly fill-brand">
+          <g class="patina-logo-streaks"><rect x="-10" y="70" width="84" height="8" rx="4" opacity="1"/><rect x="-40" y="104" width="114" height="8" rx="4" opacity="0.7"/><rect x="6" y="150" width="68" height="8" rx="4" opacity="0.5"/></g>
+          <path fill-rule="evenodd" d="M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z"/>
+        </g>
+      </g></svg>
+<svg id="full" class="patina-logo-intro" viewBox="16 0 565 256" width="1130" height="512">
+      <defs>
+        <mask id="full-hole" maskUnits="userSpaceOnUse" x="-640" y="-320" width="1280" height="896">
+          <rect x="-640" y="-320" width="1280" height="896" fill="white"/>
+          <path class="patina-logo-fly" fill-rule="evenodd" d="M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z" fill="black"/>
+        </mask>
+        <mask id="full-outside" maskUnits="userSpaceOnUse" x="-640" y="-320" width="1280" height="896">
+          <rect x="-640" y="-320" width="1280" height="896" fill="white"/>
+          <path d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z" fill="black"/>
+        </mask>
+      </defs>
+      <g class="patina-logo-knock">
+        <path class="patina-logo-shell fill-brand" d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z" mask="url(#full-hole)"/>
+      </g>
+      <g mask="url(#full-outside)">
+        <g class="patina-logo-fly fill-brand">
+          <g class="patina-logo-streaks"><rect x="-10" y="70" width="84" height="8" rx="4" opacity="1"/><rect x="-40" y="104" width="114" height="8" rx="4" opacity="0.7"/><rect x="6" y="150" width="68" height="8" rx="4" opacity="0.5"/></g>
+          <path fill-rule="evenodd" d="M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z"/>
+        </g>
+      </g>
+      <defs><clipPath id="word-clip"><rect x="200" y="0" width="360" height="176"/></clipPath></defs>
+      <g clip-path="url(#word-clip)">
+        <g transform="translate(214 -21.12) scale(1.12)" class="fill-fg"><path class="patina-logo-letter" style="--patina-letter: 0" fill-rule="evenodd" d="M60 104 V176 H36 A36 36 0 0 1 36 104 Z M40 124 V156 H36 A16 16 0 0 1 36 124 Z"/><path class="patina-logo-letter" style="--patina-letter: 1" fill-rule="evenodd" d="M72 96 L92 76 V104 H112 V122 H92 V176 H72 Z"/><path class="patina-logo-letter" style="--patina-letter: 2" fill-rule="evenodd" d="M122 104 H142 V176 H122 Z M122 76 H136 L142 82 V94 H122 Z"/><path class="patina-logo-letter" style="--patina-letter: 3" fill-rule="evenodd" d="M158 104 H186 A32 32 0 0 1 218 136 V176 H198 V136 A12 12 0 0 0 186 124 H178 V176 H158 Z"/><path class="patina-logo-letter" style="--patina-letter: 4" fill-rule="evenodd" d="M292 104 V176 H268 A36 36 0 0 1 268 104 Z M272 124 V156 H268 A16 16 0 0 1 268 124 Z"/></g>
+      </g></svg>
+<svg id="app-icon" class="patina-logo-intro" viewBox="0 0 1024 1024" width="512" height="512">
+      <defs><clipPath id="tile"><rect x="64" y="64" width="896" height="896" rx="200"/></clipPath></defs>
+      <rect x="64" y="64" width="896" height="896" rx="200" fill="#0f151f"/>
+      <g clip-path="url(#tile)"><g transform="translate(140.8 140.8) scale(2.9)">
+      <defs>
+        <mask id="icon-hole" maskUnits="userSpaceOnUse" x="-640" y="-320" width="1280" height="896">
+          <rect x="-640" y="-320" width="1280" height="896" fill="white"/>
+          <path class="patina-logo-fly" fill-rule="evenodd" d="M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z" fill="black"/>
+        </mask>
+        <mask id="icon-outside" maskUnits="userSpaceOnUse" x="-640" y="-320" width="1280" height="896">
+          <rect x="-640" y="-320" width="1280" height="896" fill="white"/>
+          <path d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z" fill="black"/>
+        </mask>
+      </defs>
+      <g class="patina-logo-knock">
+        <path class="patina-logo-shell fill-brand" d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z" mask="url(#icon-hole)"/>
+      </g>
+      <g mask="url(#icon-outside)">
+        <g class="patina-logo-fly fill-brand">
+          <g class="patina-logo-streaks"><rect x="-10" y="70" width="84" height="8" rx="4" opacity="1"/><rect x="-40" y="104" width="114" height="8" rx="4" opacity="0.7"/><rect x="6" y="150" width="68" height="8" rx="4" opacity="0.5"/></g>
+          <path fill-rule="evenodd" d="M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z"/>
+        </g>
+      </g></g></g></svg>
+<script>
+  // ?type=full&t=700 shows one type frozen at 700 ms, for rendering.
+  // With no parameters, every type plays; click one to replay it.
+  const params = new URLSearchParams(location.search);
+  const type = params.get("type");
+  if (type === null) {
+    document.body.classList.add("preview");
+    for (const svg of document.querySelectorAll("svg")) {
+      svg.addEventListener("click", () => svg.replaceWith(svg.cloneNode(true)));
+    }
+  } else {
+    document.getElementById(type).classList.add("shown");
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = Number(params.get("t"));
+    }
+  }
+</script>
+</body>
+</html>
