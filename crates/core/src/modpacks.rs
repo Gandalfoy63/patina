@@ -96,13 +96,6 @@ pub struct Modpack {
     pub config_files: Vec<ModpackConfigFile>,
 }
 
-/// A thumbs up or down; `None` takes the viewer's rating back.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export)]
-pub struct ModpackRating {
-    pub is_positive: Option<bool>,
-}
-
 fn is_valid_source_id(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= MAX_SOURCE_ID_CHARACTERS

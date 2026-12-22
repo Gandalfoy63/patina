@@ -35,6 +35,10 @@ pub enum ApiErrorCode {
     RateLimited,
     /// The key used its download allowance for now (`MeResponse.quota`).
     QuotaReached,
+    /// The person used their space for shared emulator data (shader caches).
+    SharingAllowanceReached,
+    /// The Depot's disk is almost full: uploads wait until the owner frees space.
+    StorageFull,
     /// The Depot failed. Details are in the Depot log only.
     Internal,
 }
@@ -788,4 +792,12 @@ mod tests {
             r#"{"code":"not_found","message":"No such endpoint."}"#
         );
     }
+}
+
+/// A thumbs up or down on something people share (modpacks, emulator
+/// settings); `None` takes the viewer's rating back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct Rating {
+    pub is_positive: Option<bool>,
 }

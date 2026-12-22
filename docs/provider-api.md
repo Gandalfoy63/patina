@@ -34,6 +34,8 @@ Every error response has a non-2xx status and this body (`ApiErrorBody`):
 | `conflict` | 409 | Clashes with existing data, such as a taken username |
 | `rate_limited` | 429 | Too many attempts; wait for `Retry-After` seconds |
 | `quota_reached` | 403 | The key used its download allowance; new file requests wait until older downloads leave the window |
+| `sharing_allowance_reached` | 403 | The person used the space the owner allows for shared emulator data (`PATINA_DEPOT_SHARED_UPLOAD_GB`) |
+| `storage_full` | 507 | The Depot's data disk is almost full; uploads wait until the owner frees space |
 | `internal` | 500 | The Depot failed. Details are in the Depot log only |
 
 The launcher branches on `code`, never on `message`. A message is written for a person and never holds a file path, SQL or a stack trace. A body over 64 KiB gets a plain `413`.
@@ -304,6 +306,24 @@ Mod profiles people share (`patina_core::modpacks`). Everyone with a client key 
 | DELETE | `/api/v1/modpacks/comments/{id}` | | 204; the comment's or the modpack's author only |
 
 Each `ModpackSummary` says `is_mine` for the viewer. Modpacks of disabled people are not found. An invalid modpack or comment is 422.
+
+## Shared emulator data
+
+Shader caches and per-game emulator settings people share (`patina_core::emulator_data`, section 8.14). Everyone with a client key reads them, like modpacks; only the uploader or author removes or changes theirs, and anyone else gets 404. Items of disabled people are not found. Both are data only: the Depot never opens a cache, and settings are checked key and value pairs that cannot break out of their line.
+
+A shader cache is the emulator's per-game cache folder as a zip, for one emulator, emulator version and game serial (a Switch title id or a disc serial). A cache that only works with the GPU family that built it carries `gpu_vendor` (`nvidia`, `amd`, `intel`, `other`) and `gpu_driver` (such as `nvidia`, `amdgpu`, `i915`); a portable cache carries neither. There is no size limit per cache. An upload is refused with `sharing_allowance_reached` past the person's allowance when the owner set `PATINA_DEPOT_SHARED_UPLOAD_GB`, and with `storage_full` when the data disk would drop under 5 % free.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/api/v1/shader-caches?emulator_id=&emulator_version=&serial=[&gpu_vendor=&gpu_driver=]` | the archive, raw, with `x-patina-blake3` (lowercase hex) | 201 `ShaderCache`; 422 when the sum does not match or a field is not valid; 409 when the person already shared this cache. Counts against the download rate limit |
+| GET | `/api/v1/shader-caches?emulator_id=&emulator_version=&serial=&gpu_vendor=&gpu_driver=` | | `ShaderCache[]` that fit this computer: the same emulator version, and for driver-specific caches the same vendor and driver. Newest first, at most 50 |
+| GET | `/api/v1/shader-caches/{id}/file` | | The archive, with `Range` support and its sum in `x-patina-blake3`, which the launcher verifies. Counts against the download rate limit |
+| DELETE | `/api/v1/shader-caches/{id}` | | 204 |
+| GET | `/api/v1/emulator-configs?emulator_id=&serial=` | | `EmulatorConfig[]`, best rated first, at most 100 |
+| POST | `/api/v1/emulator-configs` | `NewEmulatorConfig`: a title (100 characters), notes (2000), and 1 to 4 `variants`, one per `preset` (`steam_deck`, `low_end`, `high_end`, or `null` for any hardware), each with 1 to 200 settings (`section`, empty for RetroArch, `key` and `value`, one line, no `=`, brackets, quotes, `#` or `;` in names, no quotes or control characters in values) | 201 `EmulatorConfig`; 409 past 200 per person |
+| PUT | `/api/v1/emulator-configs/{id}` | `NewEmulatorConfig` with the same emulator and serial | `EmulatorConfig` |
+| DELETE | `/api/v1/emulator-configs/{id}` | | 204 |
+| PUT | `/api/v1/emulator-configs/{id}/rating` | `{ "is_positive": true \| false \| null }` | `EmulatorConfig`; `null` takes the rating back |
 
 ## Remote installs
 

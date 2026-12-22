@@ -72,9 +72,13 @@ pub fn from_depot(status: reqwest::StatusCode, body: Option<ApiErrorBody>) -> Mo
     let code = match body.as_ref().map(|body| body.code) {
         Some(ApiErrorCode::Unauthorized) => MobileErrorCode::KeyRefused,
         Some(ApiErrorCode::NotFound) => MobileErrorCode::NotFound,
-        Some(ApiErrorCode::Forbidden | ApiErrorCode::RateLimited | ApiErrorCode::QuotaReached) => {
-            MobileErrorCode::DepotRefused
-        }
+        Some(
+            ApiErrorCode::Forbidden
+            | ApiErrorCode::RateLimited
+            | ApiErrorCode::QuotaReached
+            | ApiErrorCode::SharingAllowanceReached
+            | ApiErrorCode::StorageFull,
+        ) => MobileErrorCode::DepotRefused,
         Some(ApiErrorCode::InvalidInput) => MobileErrorCode::InvalidInput,
         Some(ApiErrorCode::Conflict) => MobileErrorCode::Conflict,
         Some(ApiErrorCode::Internal) | None => MobileErrorCode::Network,

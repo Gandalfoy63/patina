@@ -12,6 +12,7 @@ pub mod chunks;
 pub mod compat;
 pub mod dates;
 pub mod discord;
+pub mod emulator_data;
 pub mod events;
 pub mod feed;
 pub mod game;
