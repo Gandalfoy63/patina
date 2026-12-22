@@ -1,0 +1,19 @@
+[package]
+name = "patina-depot-link"
+description = "Depot links (patina://depot/link) and the TLS that trusts a linked Depot, shared by the launcher and the phone app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+rustls.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+webpki-roots.workspace = true
+
+[lints]
+workspace = true
