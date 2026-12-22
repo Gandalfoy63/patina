@@ -219,6 +219,8 @@ Update, 2026-12-22 (IsThereAnyDeal): built from ITAD's OpenAPI file (github.com/
 Choice (owner's): the Depot image is published on Docker Hub as well as GHCR, and carries the project website.
 Consequences: a Depot's root address shows the website instead of redirecting to the admin UI, which stays at `/admin/`. The site follows the access mode, so a LAN Depot shows it on the LAN only. GitHub Pages becomes a manual option.
 
+Update, 2026-12-22 (owner's): the website and the Depot are separate. The website is one public showcase in its own image; a Depot is private to each owner, and its root address goes to its admin UI.
+
 ## 2026-12-22: One repository per part
 
 Choice (owner's): `patina` is the home, and the launcher, the companion and the Depot each get a repository. Shared code stays in the home and reaches the parts as the git submodule `shared/`.

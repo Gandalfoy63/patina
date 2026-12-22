@@ -1,0 +1,11 @@
+# Only sources go into the build context: no build output, secrets or local data.
+**/target
+**/node_modules
+**/dist
+**/.git
+.claude
+.env
+.env.*
+!.env.example
+**/*.pem
+**/*.key

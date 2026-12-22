@@ -28,7 +28,7 @@ Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player'
 | `crates/mobile` | Phone companion backend (Tauri 2, Android first): links with a Depot link, keeps the key in the keystore, calls the Depot | Started |
 | `crates/depot-link` | Depot links (`patina://depot/link`), key checks and pinned or public-root TLS, shared by the launcher and the phone | Started |
 | `apps/mobile` | Phone companion UI: link by QR code or paste, Depot library, install on one of your PCs, install progress | Started |
-| `apps/website` | Project website (Astro, static, English and French) served by the Depot image at `/`, optionally on GitHub Pages by `.github/workflows/website.yml` | Started |
+| `apps/website` | Project website (Astro, static, English and French) in its own image (`apps/website/Dockerfile`), optionally on GitHub Pages by `.github/workflows/website.yml` | Started |
 | `packages/ui` | Design tokens, logo and the shared component library | Started |
 
 The Cargo workspace takes every folder under `crates/`, and pnpm takes every folder under `apps/` and `packages/`. Adding a crate or app is just creating its folder.
@@ -178,7 +178,7 @@ The `.patina` folder holds everything needed to show and launch the game, so a m
 ## Website
 
 - `apps/website` is a static Astro site: `/` in English and `/fr/` in French, one `Home.astro` rendered per locale. Strings live in `apps/website/src/i18n/{en,fr}.ftl` and go through the same Fluent helpers as the apps (`@patina/ui/fluent`); links use `@patina/ui/classes` and the design tokens, icons come from `@lucide/astro`.
-- The Depot serves the built site at `/` from `PATINA_DEPOT_SITE_DIR` (`/app/site` in the image), under the same strict CSP and access mode as the admin UI: no inline scripts or styles, so Astro emits both as files. Without that folder `/` redirects to `/admin/`. The image builds with `PATINA_SITE_DEPOT=true`, which adds a link to the admin UI.
+- The site is separate from any Depot: one public showcase, while each Depot is private to its owner. `apps/website/Dockerfile` builds it into an nginx image that listens on 8080 without root. `nginx.conf` sets a strict CSP with no inline scripts or styles, so Astro emits both as files.
 - The Pages workflow passes `PATINA_SITE_URL`, `PATINA_SITE_BASE` and `PATINA_REPOSITORY_URL`. A local build without them serves from `/` and shows no download or source links.
 - `pnpm typecheck` checks its `.ts` files with TypeScript 7; `@astrojs/check` supports only TypeScript 5 and 6, so `.astro` templates stay thin and are checked by `astro build`.
 

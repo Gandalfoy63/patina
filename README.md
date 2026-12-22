@@ -17,7 +17,7 @@
 Patina brings your PC store games and your emulated console games together, recommends what to play next from what you actually play, and looks good doing it. Host a **Patina Depot** and your collection, saves and friends come along, on your own server.
 
 > [!NOTE]
-> Early development. There is no release to download yet: build the launcher from source for now. The Depot is on Docker Hub.
+> Early development: v0.1.0 is the first release. [Download the launcher](https://github.com/Gandalfoy63/patina-launcher/releases/latest) for Windows or Linux, or [the Android app](https://github.com/Gandalfoy63/patina-companion/releases/latest).
 
 ## Meet Patina
 
@@ -72,16 +72,16 @@ Animations everywhere, and one **Reduce motion** switch that turns them off. In 
 
 | | What it is | Get it |
 | --- | --- | --- |
-| **[patina-launcher](https://github.com/Gandalfoy63/patina-launcher)** | The desktop launcher for Windows, Linux and the Steam Deck | Build from source for now |
+| **[patina-launcher](https://github.com/Gandalfoy63/patina-launcher)** | The desktop launcher for Windows, Linux and the Steam Deck | [Download](https://github.com/Gandalfoy63/patina-launcher/releases/latest) |
 | **[patina-depot](https://github.com/Gandalfoy63/patina-depot)** | The self-hosted server and its admin page | [Docker Hub](https://hub.docker.com/r/gandasdevstudio/patina-depot) |
-| **[patina-companion](https://github.com/Gandalfoy63/patina-companion)** | The Android app that installs games on your PCs through your Depot | Build from source for now |
+| **[patina-companion](https://github.com/Gandalfoy63/patina-companion)** | The Android app that installs games on your PCs through your Depot | [Download](https://github.com/Gandalfoy63/patina-companion/releases/latest) |
 
 This repository is their home. It holds the docs and everything the parts share, and each part includes it as a git submodule in `shared/`:
 
 - `crates/core`: types and rules shared by the apps and the Depot API
 - `crates/importers`, `crates/saves`, `crates/depot-link`: library import, save snapshots, and links to a Depot
 - `packages/ui`: design tokens, brand, motion and React components
-- `apps/website`: the project website, served by the Depot image
+- `apps/website`: the project website, with its own Docker image
 - `brand/`: the logo intro as video and GIF
 
 ## Status
