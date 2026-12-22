@@ -82,6 +82,41 @@ impl Multiplayer {
     }
 }
 
+/// A way to play together, for the Library and Discover filters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum PlayMode {
+    /// Two or more on one PC.
+    Local,
+    /// Four or more on one PC.
+    LocalFour,
+    SplitScreen,
+    Online,
+    OnlineCoop,
+    Lan,
+    Crossplay,
+}
+
+/// Local player counts the filters ask about.
+const FOUR_PLAYERS: u16 = 4;
+
+impl PlayMode {
+    pub fn matches(self, modes: &Multiplayer) -> bool {
+        match self {
+            Self::Local => modes.is_local_party(),
+            Self::LocalFour => modes
+                .max_local_players
+                .is_some_and(|players| players >= FOUR_PLAYERS),
+            Self::SplitScreen => modes.split_screen,
+            Self::Online => modes.online,
+            Self::OnlineCoop => modes.online_coop,
+            Self::Lan => modes.lan,
+            Self::Crossplay => modes.crossplay,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
 #[ts(export)]
@@ -120,6 +155,26 @@ mod tests {
         assert!(!modes.online_coop && !modes.lan);
         assert!(modes.is_local_party());
         assert!(!Multiplayer::from_steam_categories(["Online Co-op"]).is_local_party());
+    }
+
+    #[test]
+    fn play_modes_match_what_the_game_offers() {
+        let couch = Multiplayer {
+            split_screen: true,
+            max_local_players: Some(4),
+            ..Multiplayer::default()
+        };
+        assert!(PlayMode::Local.matches(&couch));
+        assert!(PlayMode::LocalFour.matches(&couch));
+        assert!(PlayMode::SplitScreen.matches(&couch));
+        assert!(!PlayMode::Online.matches(&couch));
+        let pair = Multiplayer {
+            local_coop: true,
+            max_local_players: Some(2),
+            ..Multiplayer::default()
+        };
+        assert!(!PlayMode::LocalFour.matches(&pair));
+        assert!(!PlayMode::Crossplay.matches(&Multiplayer::default()));
     }
 
     #[test]
