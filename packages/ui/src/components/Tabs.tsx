@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useRef } from "react";
+import { type KeyboardEvent, useRef, useState } from "react";
 import { cx } from "../cx";
 
 type Tab<T extends string> = { id: T; label: string };
@@ -21,12 +21,20 @@ export function Tabs<T extends string>({
 }: TabsProps<T>) {
   const listRef = useRef<HTMLDivElement>(null);
 
+  // The underline is handed over: the old one shrinks towards the new tab, and
+  // the new one grows from the side of the old. Set during render, before the
+  // underlines start to move.
+  const selectedIndex = tabs.findIndex((tab) => tab.id === selected);
+  const [handover, setHandover] = useState({ selected, index: selectedIndex, isForward: true });
+  if (handover.selected !== selected) {
+    setHandover({ selected, index: selectedIndex, isForward: selectedIndex > handover.index });
+  }
+
   const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
     if (step === 0) return;
     event.preventDefault();
-    const index = tabs.findIndex((tab) => tab.id === selected);
-    const next = tabs[(index + step + tabs.length) % tabs.length];
+    const next = tabs[(selectedIndex + step + tabs.length) % tabs.length];
     if (!next) return;
     onSelect(next.id);
     listRef.current?.querySelector<HTMLButtonElement>(`[data-tab="${next.id}"]`)?.focus();
@@ -52,12 +60,13 @@ export function Tabs<T extends string>({
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             className={cx(
-              // The underline grows from its middle: a pseudo-element, since borders cannot be scaled.
+              // The underline is a pseudo-element, since borders cannot be scaled.
               "relative -mb-px h-10 px-4 font-semibold transition-colors duration-(--duration-fast) ease-standard",
               "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent after:transition-transform after:duration-(--duration-slow) after:ease-standard",
               isSelected
                 ? "text-fg after:scale-x-100"
                 : "text-fg-subtle after:scale-x-0 hover:text-fg",
+              isSelected === handover.isForward ? "after:origin-left" : "after:origin-right",
             )}
           >
             {tab.label}

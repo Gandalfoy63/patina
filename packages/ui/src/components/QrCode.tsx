@@ -36,7 +36,8 @@ export function QrCode({ value, label, size = 224, className }: QrCodeProps) {
       shapeRendering="crispEdges"
       className={cx("rounded-sm bg-code-light", className)}
     >
-      <path d={path} className="fill-code-dark" />
+      {/* Keyed, so a renewed code fades in instead of swapping under the eye. */}
+      <path key={path} d={path} className="fade-in fill-code-dark" />
     </svg>
   );
 }

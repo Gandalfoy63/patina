@@ -7,6 +7,7 @@ import {
   formatBytes,
   formatRelativeTime,
   IconButton,
+  MotionList,
   Progress,
   Skeleton,
   useI18n,
@@ -69,23 +70,34 @@ export function Installs() {
       {installs.isError && (
         <QueryError error={installs.error} onRetry={() => void installs.refetch()} />
       )}
-      {installs.data?.length === 0 && (
-        <EmptyState
-          icon={Download}
-          title={t("installs-empty")}
-          description={t("installs-empty-hint")}
-        />
+      {installs.data && (
+        <MotionList
+          items={[...byDevice.entries()]}
+          itemKey={([device]) => device}
+          className="flex flex-col gap-4"
+          empty={
+            <EmptyState
+              icon={Download}
+              title={t("installs-empty")}
+              description={t("installs-empty-hint")}
+            />
+          }
+        >
+          {([device, items]) => (
+            <section aria-label={device} className="flex flex-col gap-2">
+              <h2 className="font-semibold text-fg-muted">{device}</h2>
+              <MotionList
+                as="ul"
+                items={items}
+                itemKey={(install) => install.id}
+                className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface"
+              >
+                {(install) => <InstallRow install={install} />}
+              </MotionList>
+            </section>
+          )}
+        </MotionList>
       )}
-      {[...byDevice.entries()].map(([device, items]) => (
-        <section key={device} aria-label={device} className="flex flex-col gap-2">
-          <h2 className="font-semibold text-fg-muted">{device}</h2>
-          <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface">
-            {items.map((install) => (
-              <InstallRow key={install.id} install={install} />
-            ))}
-          </ul>
-        </section>
-      ))}
     </section>
   );
 }
@@ -110,7 +122,8 @@ function InstallRow({ install }: { install: RemoteInstall }) {
             {install.drive_label} · {formatRelativeTime(locale, install.updated_at)}
           </p>
         </div>
-        <Badge tone={state.tone} icon={state.icon}>
+        {/* A new state is a new badge, so it lands. */}
+        <Badge key={install.state} tone={state.tone} icon={state.icon} className="land-in">
           {t(`installs-state-${install.state}`)}
         </Badge>
         <IconButton
@@ -136,10 +149,10 @@ function InstallRow({ install }: { install: RemoteInstall }) {
         </>
       )}
       {install.state === "failed" && install.error && (
-        <p className="text-danger text-sm">{install.error}</p>
+        <p className="reveal-in text-danger text-sm">{install.error}</p>
       )}
       {remove.isError && (
-        <p role="alert" className="text-danger text-sm">
+        <p role="alert" className="reveal-in text-danger text-sm">
           {describeError(t, remove.error)}
         </p>
       )}

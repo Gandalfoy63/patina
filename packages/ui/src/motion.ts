@@ -10,6 +10,16 @@ export function isMotionReduced(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** The curves of motion.css, for scripts: they cannot read custom properties. */
+export const EASE_OUT_SOFT = "cubic-bezier(0.16, 1, 0.3, 1)";
+export const EASE_SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
+/** Something that slides to another place: a row, a selection mark. */
+export const GLIDE_MS = 260;
+/** An item that joins a list: `--motion-enter` in motion.css. */
+export const ARRIVE_MS = 360;
+/** Something that goes away: `--motion-leave` in motion.css. */
+export const LEAVE_MS = 160;
+
 /** Resolves after `ms`, or at once when motion is reduced. */
 export function waitForMotion(ms: number): Promise<void> {
   if (isMotionReduced() || ms <= 0) return Promise.resolve();

@@ -7,14 +7,17 @@ import { describeError } from "../ErrorMessage";
 import { api, keys } from "../lib/ipc";
 
 /** Links the phone with a key of its own, shown by the Depot admin page as a QR code. */
-export function LinkDepot() {
+export function LinkDepot({ onLinked }: { onLinked: (depotName: string) => void }) {
   const t = useT();
   const client = useQueryClient();
   const [link, setLink] = useState("");
   const [scanError, setScanError] = useState(false);
   const linkDepot = useMutation({
     mutationFn: (text: string) => api.linkDepot(text.trim()),
-    onSuccess: (status) => client.setQueryData(keys.status, status),
+    onSuccess: (status) => {
+      onLinked(status.depot_name ?? "");
+      client.setQueryData(keys.status, status);
+    },
   });
   const scanCode = async () => {
     setScanError(false);
@@ -28,7 +31,7 @@ export function LinkDepot() {
     }
   };
   return (
-    <div className="mx-auto flex max-w-md flex-col gap-6 p-6">
+    <div className="list-in mx-auto flex max-w-md flex-col gap-6 p-6">
       <header className="flex flex-col items-center gap-3 text-center">
         <Logo size={64} />
         <h1 className="font-semibold text-fg text-xl">{t("link-title")}</h1>
@@ -37,7 +40,7 @@ export function LinkDepot() {
       <Button icon={QrCode} onClick={() => void scanCode()} isLoading={linkDepot.isPending}>
         {t("link-scan")}
       </Button>
-      {scanError && <p className="text-fg-muted text-sm">{t("link-scan-failed")}</p>}
+      {scanError && <p className="reveal-in text-fg-muted text-sm">{t("link-scan-failed")}</p>}
       <form
         className="flex flex-col gap-3"
         onSubmit={(event) => {
@@ -68,7 +71,7 @@ export function LinkDepot() {
         </Button>
       </form>
       {linkDepot.isError && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="reveal-in text-danger">
           {describeError(t, linkDepot.error)}
         </p>
       )}

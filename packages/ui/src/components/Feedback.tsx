@@ -8,7 +8,12 @@ export function Skeleton({ className, style }: { className?: string; style?: CSS
     <div
       aria-hidden
       style={style}
-      className={cx("animate-pulse rounded-md bg-surface-raised", className)}
+      className={cx(
+        "animate-pulse rounded-md bg-surface-raised",
+        // Dialogs and hover cards have that very colour, which would hide it.
+        "in-[[role=tooltip]]:bg-surface-hover in-[dialog]:bg-surface-hover",
+        className,
+      )}
     />
   );
 }
@@ -25,7 +30,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
   return (
     <div
       className={cx(
-        "flex flex-col items-center justify-center gap-3 px-6 py-16 text-center",
+        "fade-in flex flex-col items-center justify-center gap-3 px-6 py-16 text-center",
         className,
       )}
     >
@@ -49,7 +54,7 @@ export function ErrorState({ title, message, action, className }: ErrorStateProp
     <div
       role="alert"
       className={cx(
-        "flex flex-col items-center justify-center gap-3 px-6 py-16 text-center",
+        "fade-in flex flex-col items-center justify-center gap-3 px-6 py-16 text-center",
         className,
       )}
     >
@@ -86,6 +91,7 @@ export function Badge({ tone = "neutral", icon: Icon, leading, children, classNa
     <span
       className={cx(
         "inline-flex h-6 items-center gap-1 rounded-sm border px-2 text-xs font-semibold",
+        "transition-colors duration-(--duration-base) ease-standard",
         BADGE_TONES[tone],
         className,
       )}
@@ -115,13 +121,21 @@ export function Progress({ value, label, className }: ProgressProps) {
       aria-valuenow={percent}
       className={cx("h-1.5 w-full overflow-hidden rounded-sm bg-surface-hover", className)}
     >
-      <div
-        className={cx(
-          "h-full origin-left bg-accent transition-transform duration-(--duration-slow) ease-standard",
-          percent === undefined && "w-1/3 animate-pulse",
-        )}
-        style={percent === undefined ? undefined : { transform: `scaleX(${percent / 100})` }}
-      />
+      {/* Two elements, so a bar that learns its value grows from 0 instead of from the travelling piece. */}
+      {percent === undefined ? (
+        <div
+          key="travel"
+          className="progress-travel h-full w-1/3 bg-accent"
+          // At rest with reduced motion: in the middle, where it reads as no value.
+          style={{ transform: "translateX(100%)" }}
+        />
+      ) : (
+        <div
+          key="value"
+          className="progress-grow h-full origin-left bg-accent transition-transform duration-(--duration-slow) ease-standard"
+          style={{ transform: `scaleX(${percent / 100})` }}
+        />
+      )}
     </div>
   );
 }

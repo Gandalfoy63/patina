@@ -32,7 +32,7 @@ export const buttonClasses = (
 ) =>
   cx(
     "inline-flex select-none items-center justify-center rounded-md font-semibold whitespace-nowrap",
-    "transition-[color,background-color,border-color,scale] duration-(--duration-fast) ease-standard",
+    "transition-[color,background-color,border-color,opacity,scale] duration-(--duration-fast) ease-standard",
     "active:scale-[0.97]",
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50",
     VARIANT_CLASSES[variant],

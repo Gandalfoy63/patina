@@ -19,7 +19,7 @@ export function Settings() {
       <h1 id="settings-heading" className="font-semibold text-fg text-xl">
         {t("settings-title")}
       </h1>
-      {status.isPending && <Skeleton className="h-24" />}
+      {status.isPending && <Skeleton className="h-20" />}
       {status.isError && <QueryError error={status.error} onRetry={() => void status.refetch()} />}
       {status.data && (
         <div className="flex flex-col gap-1 rounded-md border border-border bg-surface p-4">
@@ -57,7 +57,7 @@ export function Settings() {
       >
         <p className="text-fg-muted">{t("settings-unlink-hint")}</p>
         {unlink.isError && (
-          <p role="alert" className="mt-3 text-danger">
+          <p role="alert" className="reveal-in mt-3 text-danger">
             {describeError(t, unlink.error)}
           </p>
         )}

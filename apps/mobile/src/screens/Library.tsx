@@ -96,7 +96,7 @@ function GameRow({ game, onOpen }: { game: DepotGame; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left outline-none hover:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
+      className="flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left outline-none transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-hover active:bg-surface-hover focus-visible:ring-2 focus-visible:ring-focus"
     >
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold text-fg">{game.title}</span>
@@ -149,7 +149,7 @@ function InstallForm({ game, onDone }: { game: DepotGame; onDone: () => void }) 
       void navigate("/installs");
     },
   });
-  if (devices.isPending) return <Skeleton className="h-32" />;
+  if (devices.isPending) return <Skeleton className="h-72" />;
   if (devices.isError) {
     return <QueryError error={devices.error} onRetry={() => void devices.refetch()} />;
   }
@@ -161,7 +161,7 @@ function InstallForm({ game, onDone }: { game: DepotGame; onDone: () => void }) 
   const isTooSmall = drive !== undefined && drive.free_bytes < game.size_bytes;
   return (
     <form
-      className="flex flex-col gap-4"
+      className="fade-in flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
         install.mutate();
@@ -209,14 +209,14 @@ function InstallForm({ game, onDone }: { game: DepotGame; onDone: () => void }) 
         </Field>
       )}
       {isTooSmall && (
-        <p className="flex items-start gap-2 text-warning">
+        <p className="reveal-in flex items-start gap-2 text-warning">
           <CircleAlert aria-hidden size={16} className="mt-0.5 shrink-0" />
           {t("install-too-small")}
         </p>
       )}
       <p className="text-fg-muted text-sm">{t("install-hint")}</p>
       {install.isError && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="reveal-in text-danger">
           {describeError(t, install.error)}
         </p>
       )}
@@ -249,12 +249,12 @@ function WakeButton({ keyId }: { keyId: number }) {
         {t("install-wake")}
       </Button>
       {wake.isSuccess && (
-        <p role="status" className="text-fg-muted text-sm">
+        <p role="status" className="reveal-in text-fg-muted text-sm">
           {t("install-wake-sent")}
         </p>
       )}
       {wake.isError && (
-        <p role="alert" className="text-danger">
+        <p role="alert" className="reveal-in text-danger">
           {describeError(t, wake.error)}
         </p>
       )}

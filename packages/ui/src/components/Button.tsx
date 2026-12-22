@@ -40,13 +40,20 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const iconSize = ICON_SIZE[size];
+  // Without an icon to replace, the spinner takes the place of the text, which
+  // stays for its width and for screen readers: the button must not grow.
+  const isTextHidden = isLoading && !Icon;
   return (
     <button
       type={type}
       disabled={disabled}
       aria-disabled={isLoading || undefined}
       aria-busy={isLoading || undefined}
-      className={cx(buttonClasses(variant, size, shape), className)}
+      className={cx(
+        buttonClasses(variant, size, shape),
+        isTextHidden && "relative [-webkit-text-fill-color:transparent]",
+        className,
+      )}
       onClick={(event) => {
         if (isLoading) {
           // Also stops a submit button from submitting its form again.
@@ -58,7 +65,10 @@ export function Button({
       {...rest}
     >
       {isLoading ? (
-        <LoaderCircle size={iconSize} className="animate-spin" aria-hidden />
+        // No insets when absolute: the button's own centring places it.
+        <span className={cx("fade-in inline-flex shrink-0", isTextHidden && "absolute")}>
+          <LoaderCircle size={iconSize} className="animate-spin" aria-hidden />
+        </span>
       ) : (
         Icon && <Icon size={iconSize} aria-hidden />
       )}
@@ -74,7 +84,6 @@ type IconButtonProps = Omit<ButtonProps, "children" | "icon"> & {
 };
 
 export function IconButton({
-  icon: Icon,
   label,
   variant = "ghost",
   size = "md",
@@ -90,8 +99,6 @@ export function IconButton({
       shape="square"
       className={className}
       {...rest}
-    >
-      <Icon size={ICON_SIZE[size]} aria-hidden />
-    </Button>
+    />
   );
 }

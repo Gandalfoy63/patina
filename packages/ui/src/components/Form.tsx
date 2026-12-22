@@ -14,6 +14,9 @@ import { cx } from "../cx";
 const LIST_MAX_HEIGHT_PX = 288;
 const LIST_GAP_PX = 4;
 
+/** Where the open list goes, and which way it moves as it opens (motion.css). */
+type ListPlacement = CSSProperties & { "--motion-pop-y"?: string };
+
 // No width here: inputs fill their container, selects size to their options.
 const FIELD_CLASSES =
   "h-10 rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle hover:border-border-strong disabled:opacity-50";
@@ -70,7 +73,7 @@ export function Select({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   // Placed against the window, so a dialog's scrolling body never clips it.
-  const [placement, setPlacement] = useState<CSSProperties>({});
+  const [placement, setPlacement] = useState<ListPlacement>({});
   const buttonRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -97,6 +100,9 @@ export function Select({
       ...(isAbove
         ? { bottom: window.innerHeight - button.top + LIST_GAP_PX }
         : { top: button.bottom + LIST_GAP_PX }),
+      // It opens out of the button, on whichever side it is.
+      transformOrigin: isAbove ? "bottom left" : "top left",
+      "--motion-pop-y": isAbove ? "4px" : "-4px",
     });
   };
   // The page or dialog may scroll under an open list: follow the button.
@@ -171,7 +177,14 @@ export function Select({
           {selected?.icon}
           <span className="truncate">{selected?.label}</span>
         </span>
-        <ChevronDown aria-hidden size={16} className="shrink-0 text-fg-subtle" />
+        <ChevronDown
+          aria-hidden
+          size={16}
+          className={cx(
+            "shrink-0 text-fg-subtle transition-transform duration-(--duration-base) ease-standard",
+            isOpen && "rotate-180",
+          )}
+        />
       </button>
       {isOpen && (
         <div
@@ -184,7 +197,7 @@ export function Select({
             if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
           }}
           style={placement}
-          className="z-30 max-h-72 overflow-y-auto rounded-md border border-border bg-surface-raised py-1 shadow-overlay"
+          className="pop-in z-30 max-h-72 overflow-y-auto rounded-md border border-border bg-surface-raised py-1 shadow-overlay"
         >
           {options.map((option, index) => (
             <div
@@ -281,14 +294,14 @@ export function Switch({
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={cx(
-          "relative h-6 w-10 shrink-0 rounded-lg transition-colors duration-(--duration-fast) ease-standard disabled:opacity-50",
+          "relative h-6 w-10 shrink-0 rounded-lg transition-colors duration-(--duration-base) ease-standard disabled:opacity-50",
           checked ? "bg-accent" : "bg-surface-hover",
         )}
       >
         <span
           aria-hidden
           className={cx(
-            "absolute top-1 left-1 size-4 rounded-lg bg-fg transition-transform duration-(--duration-fast) ease-standard",
+            "absolute top-1 left-1 size-4 rounded-lg bg-fg transition-transform duration-(--duration-slow) ease-(--ease-spring)",
             checked && "translate-x-4",
           )}
         />
@@ -305,19 +318,39 @@ type CheckboxProps = {
   onChange: (checked: boolean) => void;
 };
 
-/** A native checkbox: Space toggles it, and a controller's A button clicks it. */
+/**
+ * A native checkbox: Space toggles it, and a controller's A button clicks it.
+ * Only its drawing is ours, so the check can land; with forced colours the
+ * system draws it again.
+ */
 export function Checkbox({ label, description, checked, disabled, onChange }: CheckboxProps) {
   const id = useId();
   return (
     <div className="flex items-start gap-3">
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 size-4 shrink-0 rounded-sm accent-accent outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised"
-      />
+      <span className={cx("relative mt-0.5 size-4 shrink-0", disabled && "opacity-50")}>
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(event) => onChange(event.target.checked)}
+          className={cx(
+            "peer block size-4 appearance-none rounded-sm border border-fg-subtle bg-surface checked:border-accent checked:bg-accent",
+            "transition-[background-color,border-color] duration-(--duration-fast) ease-standard forced-colors:appearance-auto",
+            "outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-offset-2 focus-visible:ring-offset-surface-raised",
+          )}
+        />
+        <Check
+          aria-hidden
+          size={12}
+          strokeWidth={3}
+          className={cx(
+            "pointer-events-none absolute top-0.5 left-0.5 text-on-accent forced-colors:hidden",
+            "scale-50 opacity-0 transition-[scale,opacity] duration-(--duration-fast) ease-standard",
+            "peer-checked:scale-100 peer-checked:opacity-100 peer-checked:duration-(--duration-slow) peer-checked:ease-(--ease-spring)",
+          )}
+        />
+      </span>
       <label htmlFor={id} className="min-w-0 flex-1">
         <span className="block text-fg">{label}</span>
         {description && <span className="block text-fg-subtle text-sm">{description}</span>}

@@ -10,6 +10,13 @@
  * - .list-in on a list: its items rise in one after the other. Never on a
  *   virtualized list, whose items mount while scrolling.
  * - .fade-in: one element that replaces another in place.
+ * - .reveal-in: what a press or an answer uncovers: an error, a confirmation, a
+ *   form that opens. .land-in: a small thing that arrives: a badge, a count, a
+ *   check (.icon-land for the icon of a button); .land-out: it goes again, taken
+ *   away on a timer. .swap-in: words or a number that take the place of others.
+ * - .progress-grow / .progress-travel: the bars of <Progress>.
+ * - .motion-ghost: holds the picture of an item that has just left (ghost.ts).
+ * - .dialog-ghost: the picture of a dialog that has just closed (Dialog.tsx).
  */
 :root {
   /* Quick to answer, long to settle. */
@@ -18,6 +25,7 @@
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --motion-pop: 180ms;
   --motion-enter: 360ms;
+  --motion-leave: 160ms;
   --motion-stagger: 35ms;
 }
 /* Durations collapse in tokens.css; without a stagger nothing arrives late either. */
@@ -35,6 +43,10 @@
   .list-in > * {
     animation: motion-rise var(--motion-enter) var(--ease-out-soft) backwards;
     animation-delay: calc(var(--motion-index, 0) * var(--motion-stagger));
+  }
+  /* The index is inherited: without this, a list in the third section starts late. */
+  :is([data-page] > *, .list-in) > :first-child {
+    --motion-index: 0;
   }
   /* Past the eighth the wait would show: the rest arrive together. */
   :is([data-page] > *, .list-in) > :nth-child(2) {
@@ -70,6 +82,12 @@
   .fade-in {
     animation: motion-fade 200ms var(--ease-standard) backwards;
   }
+  .progress-grow {
+    animation: motion-grow var(--motion-enter) var(--ease-out-soft) backwards;
+  }
+  .progress-travel {
+    animation: motion-travel 1.4s ease-in-out infinite;
+  }
   dialog[open] {
     animation: motion-dialog 260ms var(--ease-out-soft) backwards;
   }
@@ -81,6 +99,68 @@
   }
 }
 
+/*
+ * Outside the layers: these answer something, so they must not wait for the
+ * page's stagger, whose rule would win over a class.
+ */
+.reveal-in {
+  animation: motion-reveal 220ms var(--ease-out-soft) backwards;
+}
+.land-in,
+.icon-land > svg {
+  animation: motion-land 240ms var(--ease-spring) backwards;
+}
+.land-out {
+  animation: motion-land-out var(--motion-leave) var(--ease-standard) forwards;
+}
+.swap-in {
+  animation: motion-swap 200ms var(--ease-out-soft) backwards;
+}
+
+/* What is in a picture has already arrived: its entrances must not play again. */
+.motion-ghost,
+.motion-ghost *,
+.dialog-ghost-panel * {
+  /* biome-ignore lint/complexity/noImportantStyles: it must beat the entrances of every app */
+  animation: none !important;
+}
+
+/* Outside the layers: it must beat the browser's own look of a popover. */
+.motion-ghost,
+.dialog-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  color: inherit;
+  pointer-events: none;
+}
+.dialog-ghost > .dialog-ghost-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-scrim);
+  animation: motion-fade-out 150ms var(--ease-standard) forwards;
+}
+.dialog-ghost > .dialog-ghost-panel {
+  position: absolute;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: auto;
+  animation: motion-dialog-out 140ms var(--ease-standard) forwards;
+}
+.dialog-ghost > .dialog-ghost-panel.panel-in {
+  animation: motion-panel-out 150ms var(--ease-standard) forwards;
+}
+
 @keyframes motion-rise {
   from {
     opacity: 0;
@@ -90,7 +170,7 @@
 @keyframes motion-pop {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.97);
+    transform: translateY(var(--motion-pop-y, -4px)) scale(0.97);
   }
 }
 @keyframes motion-dialog {
@@ -112,5 +192,59 @@
 @keyframes motion-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes motion-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+@keyframes motion-land {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes motion-land-out {
+  to {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes motion-swap {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes motion-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+/* From just before the track to just after it, in widths of the piece, a third of the track. */
+@keyframes motion-travel {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+@keyframes motion-panel-out {
+  to {
+    transform: translateX(100%);
   }
 }
