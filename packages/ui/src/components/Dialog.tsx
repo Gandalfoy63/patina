@@ -10,14 +10,18 @@ type DialogProps = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  /** `lg` for dialogs that show lists or plans. */
-  size?: "md" | "lg";
+  /** `lg` for dialogs that show lists or plans; `side` for a full-height panel on the right, like Steam's quick settings. */
+  size?: "md" | "lg" | "side";
 };
 
 /** Mark the element to focus on open with `data-autofocus`; else, or while it is disabled, the first field. */
 const FIRST_FIELD = "input:not([disabled]), select:not([disabled]), textarea:not([disabled])";
 
-const SIZE_CLASSES = { md: "max-w-lg", lg: "max-w-3xl" } as const;
+const SIZE_CLASSES = {
+  md: "m-auto max-w-lg rounded-lg border",
+  lg: "m-auto max-w-3xl rounded-lg border",
+  side: "my-0 mr-0 ml-auto h-full max-h-none max-w-md border-l",
+} as const;
 
 /**
  * A modal dialog on the native <dialog> element: Escape closes it, focus is
@@ -76,17 +80,19 @@ export function Dialog({
         onClose();
       }}
       className={cx(
-        "m-auto w-full rounded-lg border border-border bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-scrim",
+        "w-full border-border bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-scrim",
         SIZE_CLASSES[size],
       )}
     >
       {isOpen && (
-        <div className="flex flex-col">
+        <div className={cx("flex flex-col", size === "side" && "h-full")}>
           <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
             <h2 className="text-lg font-semibold">{title}</h2>
             <IconButton icon={X} label={closeLabel} size="sm" onClick={onClose} />
           </header>
-          <div className="px-6 py-4">{children}</div>
+          <div className={cx("px-6 py-4", size === "side" && "min-h-0 flex-1 overflow-y-auto")}>
+            {children}
+          </div>
           {footer && (
             <footer className="flex justify-end gap-3 border-t border-border px-6 py-4">
               {footer}

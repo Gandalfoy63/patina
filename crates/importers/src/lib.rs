@@ -95,6 +95,8 @@ pub struct Artwork {
     pub hero: Option<PathBuf>,
     pub logo: Option<PathBuf>,
     pub header: Option<PathBuf>,
+    /// The small square icon a store shows in its game list.
+    pub icon: Option<PathBuf>,
 }
 
 #[derive(Debug, thiserror::Error)]

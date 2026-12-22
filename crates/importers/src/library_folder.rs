@@ -83,6 +83,7 @@ impl LibraryFolderSource {
                 hero: artwork_file(HERO_FILE),
                 logo: artwork_file(LOGO_FILE),
                 header: None,
+                icon: None,
             },
             metadata: manifest.metadata.clone(),
             version: manifest.version.clone(),

@@ -146,6 +146,8 @@ impl SteamSource {
             hero: find("library_hero.jpg"),
             logo: find("logo.png"),
             header: find("header.jpg").or_else(|| find("library_header.jpg")),
+            icon: steam_icon(&app_folder)
+                .or_else(|| existing(cache.join(format!("{app_id}_icon.jpg")))),
         }
     }
 }
@@ -266,6 +268,27 @@ fn find_in_folder(folder: &Path, file_name: &str) -> Option<PathBuf> {
         .flatten()
         .filter(|entry| entry.path().is_dir())
         .find_map(|entry| existing(entry.path().join(file_name)))
+}
+
+/// Steam keeps a game's list icon in its cache folder under the icon's
+/// SHA-1: forty hexadecimal digits, `.jpg`.
+fn steam_icon(app_folder: &Path) -> Option<PathBuf> {
+    const SHA1_DIGITS: usize = 40;
+    std::fs::read_dir(app_folder)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| {
+            let is_jpeg = path.extension().is_some_and(|extension| extension == "jpg");
+            let is_hash = path
+                .file_stem()
+                .and_then(|stem| stem.to_str())
+                .is_some_and(|stem| {
+                    stem.len() == SHA1_DIGITS
+                        && stem.chars().all(|character| character.is_ascii_hexdigit())
+                });
+            is_jpeg && is_hash && path.is_file()
+        })
 }
 
 fn existing(path: PathBuf) -> Option<PathBuf> {
@@ -436,6 +459,12 @@ mod tests {
                 .ends_with("620/library_600x900.jpg")
         );
         assert!(portal_2.logo.is_some());
+        assert!(
+            portal_2
+                .icon
+                .expect("hashed icon")
+                .ends_with("620/0123456789abcdef0123456789abcdef01234567.jpg")
+        );
 
         let hades = artwork("1145360");
         assert!(
@@ -445,6 +474,7 @@ mod tests {
                 .ends_with("library_600x900.jpg")
         );
         assert!(hades.hero.is_none());
+        assert!(hades.icon.is_none(), "a subfolder is not an icon");
 
         let portal = artwork("400");
         assert!(
