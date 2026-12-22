@@ -22,6 +22,7 @@ pub mod groups;
 pub mod lan;
 pub mod manifest;
 pub mod modpacks;
+pub mod multiplayer;
 pub mod netplay;
 pub mod performance;
 pub mod platform;
