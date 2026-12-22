@@ -225,13 +225,14 @@ type FieldProps = {
   label: string;
   description?: string;
   children: (id: string) => ReactNode;
+  className?: string;
 };
 
 /** A labelled form row. The render prop receives the id to put on the control. */
-export function Field({ label, description, children }: FieldProps) {
+export function Field({ label, description, children, className }: FieldProps) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cx("flex flex-col gap-2", className)}>
       <label htmlFor={id} className="font-semibold">
         {label}
       </label>

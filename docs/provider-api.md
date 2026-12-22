@@ -330,6 +330,18 @@ A shader cache is the emulator's per-game cache folder as a zip, for one emulato
 | DELETE | `/api/v1/emulator-configs/{id}` | | 204 |
 | PUT | `/api/v1/emulator-configs/{id}/rating` | `{ "is_positive": true \| false \| null }` | `EmulatorConfig`; `null` takes the rating back |
 
+## Controller layouts
+
+People share a game's remapping per kind of controller (`patina_core::controller`, section 8.14). Everyone with a key reads and rates them; only the author changes or removes theirs. A layout is data only: buttons, keys from a fixed list, mouse buttons and action set switches, checked by `ControllerLayout::problem` before it is stored.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/controller-layouts?game_key=&family=` | | `SharedLayout[]`, best rated first, at most 100; leave `family` out for every kind (`xbox`, `play_station`, `nintendo`, `steam_deck`, `other`) |
+| POST | `/api/v1/controller-layouts` | `NewSharedLayout`: `game_key`, `family`, a title (80 characters), notes (1000) and a `layout` of 1 to 4 action sets, each with a name (40 characters), bindings with each button once, and gyro settings (sensitivity 10 to 500) | 201 `SharedLayout`; 409 past 200 per person |
+| PUT | `/api/v1/controller-layouts/{id}` | `NewSharedLayout` with the same game | `SharedLayout` |
+| DELETE | `/api/v1/controller-layouts/{id}` | | 204 |
+| PUT | `/api/v1/controller-layouts/{id}/rating` | `{ "is_positive": true \| false \| null }` | `SharedLayout` |
+
 ## Remote installs
 
 A person's devices (a phone, another PC) queue installs of Depot games on that person's own PCs (`patina_core::remote`, `docs/decisions.md`). Launchers report themselves; nobody sees or drives another person's PCs, and another person's or a revoked key's device is not found.
