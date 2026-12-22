@@ -222,3 +222,16 @@ Choice (owner's): the Depot image is published on Docker Hub as well as GHCR. Th
 Choice (owner's): `patina` is the home, and the launcher, the companion and the Depot each get a repository. Shared code stays in the home and reaches the parts as the git submodule `shared/`.
 Why a submodule: one pinned revision covers the Rust crates, the UI kit and the docs, builds need no registry, and the Docker build context holds everything.
 Consequences: a change to shared code takes two commits (home, then the part's new revision). Parts are versioned and released on their own. The Depot API contract lives in `crates/core` and `docs/provider-api.md` here, so parts on different revisions must stay compatible.
+
+## 2026-12-22: Service keys on the Depot, accounts on the launcher
+
+Context: every person had to create their own IGDB, SteamGridDB, Steam, RetroAchievements and mod.io keys.
+
+Decision (owner's choice): the Depot's owner sets these keys once in the Depot config, and linked launchers look everything up through the Depot. A launcher's own key is used for a service the Depot has no key for, or when the Depot fails. What a lookup finds is saved on the launcher, as before.
+
+- The Depot runs a closed list of typed lookups (`patina_core::sources`), not a proxy for addresses a client picks. Both sides build the same request from it.
+- Keys stay in the config or a Docker secret, like every other third-party credential: not in the database, the admin UI or any answer.
+- Steam: sign-in is Steam's OpenID page in the browser, answered on a loopback address with a random path, then confirmed with Steam. It gives Patina the account's id and nothing else.
+- RetroAchievements has no sign-in for third-party apps, so a person gives a username, checked against the service. Anyone can type any username: the progress shown is public anyway.
+
+Consequences: people with a client key can look up public Steam and RetroAchievements accounts with the owner's keys, and the owner's own private Steam game details by their id. Lookups are limited per key.

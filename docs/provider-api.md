@@ -360,6 +360,17 @@ Prices from IsThereAnyDeal (`patina_core::prices`, section 8.16). The owner sets
 | --- | --- | --- | --- |
 | GET | `/api/v1/prices?country=[&steam_app_id=][&title=]` | | `PriceHistory`, tagged by `status`: `not_configured`, `not_found`, `unavailable` (IsThereAnyDeal refused or did not answer; try later), or `found` with `title`, `page_url` (the game's IsThereAnyDeal page, to credit it), `history` (`PricePoint`: `timestamp`, `shop_id`, `shop_name`, `price_cents`, `regular_cents`, `currency`, `cut`; newest first, two years at most, 500 at most), `lowest` (the lowest price ever, or null) and `fetched_at`. A Steam app id wins over a title; a title must match IsThereAnyDeal's exactly. 422 for a country that is not two uppercase letters, a zero app id, an empty, overlong (200) or control-character title, or neither. Counts against the download rate limit |
 
+## Outside lookups
+
+Lookups at IGDB, SteamGridDB, Steam, RetroAchievements and mod.io with the owner's keys (`patina_core::sources`, section 8.7). The owner sets each key in the Depot config (`PATINA_DEPOT_IGDB_CLIENT_ID` and `_CLIENT_SECRET`, `PATINA_DEPOT_STEAMGRIDDB_API_KEY`, `PATINA_DEPOT_STEAM_API_KEY`, `PATINA_DEPOT_RETROACHIEVEMENTS_API_KEY`, `PATINA_DEPOT_MODIO_API_KEY`; the secrets also as `_FILE`). The Depot makes every request and passes the service's answer on, never a key. The list of lookups is closed: a client cannot name an address, a path or a query of its own. Any client key may ask, since the answers are public data and not Depot games. Steam shows the owner of its key their own private game details, so people with a client key could look those up by the owner's Steam id.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/sources` | | `DepotSources`: `igdb`, `steamgriddb`, `steam`, `retroachievements` and `modio`, true when the Depot has that key. Depots before 0.1.1 answer 404 |
+| POST | `/api/v1/sources/lookup` | `SourceRequest`, tagged by `kind`: `igdb_game` (`title`, `platform`), `igdb_series` (`name`), `steam_grid_search` (`title`), `steam_grid_images` (`art`, `game`), `steam_schema` (`app_id`, `language`), `steam_unlocks` (`steam_id`, `app_id`), `steam_owned` and `steam_player` (`steam_id`), `retro_hashes` (`console_id`), `retro_progress` (`user`, `game_id`), `retro_user` (`user`), `modio_games` (`query`), `modio_game` (`game_id`), `modio_mods` (`game_id`, `query` or null), `modio_mod` (`game_id`, `mod_id`), `modio_file` (`game_id`, `mod_id`, `file_id`) | `SourceAnswer`, tagged by `status`: `not_configured`, `not_found`, `private` (the Steam profile's game details), `refused` (the service refused the key), `unavailable` (try later), or `found` with `body`, the service's JSON as text. 422 for an unknown kind, an empty, overlong (200) or control-character text, or an account id in the wrong form. 400 lookups per minute and key, then 429 |
+
+Found answers are kept under a hash of the request: 7 days for details, artwork, achievement lists and ROM hashes, 1 day for mod.io games, 1 hour for mod lists and names, 5 minutes for owned games and RetroAchievements progress. Steam unlocks and mod files are never kept.
+
 ## Controller layouts
 
 People share a game's remapping per kind of controller (`patina_core::controller`, section 8.14). Everyone with a key reads and rates them; only the author changes or removes theirs. A layout is data only: buttons, keys from a fixed list, mouse buttons and action set switches, checked by `ControllerLayout::problem` before it is stored.

@@ -39,4 +39,5 @@ pub mod scans;
 pub mod screenshots;
 pub mod social;
 pub mod soundtrack;
+pub mod sources;
 pub mod system;
