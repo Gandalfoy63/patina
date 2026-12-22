@@ -10,6 +10,7 @@ pub mod challenges;
 pub mod chat;
 pub mod chunks;
 pub mod compat;
+pub mod controller;
 pub mod dates;
 pub mod discord;
 pub mod emulator_data;
