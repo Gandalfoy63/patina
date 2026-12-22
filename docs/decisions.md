@@ -190,3 +190,18 @@ Decision (owner's choices):
 - Website: Astro, static, on GitHub Pages, in `apps/website`, with the Patina design tokens and Inter; no React unless a page needs it.
 
 Consequences: remote installs need a linked Depot. The signing step needs the repository variables and secret SignPath gives on approval.
+
+## 2026-12-22: Controllers, shared uploads and outside services (milestones 14 and 15)
+
+Context: asked ahead of time, so the run continues without stopping.
+
+Decision (owner's choices):
+
+- Controller remapping: Linux and Steam Deck use `uinput`. On Windows each person chooses in settings between no driver (per-game layouts written into each emulator's input config, plus hotkey combos; the default) and installing ViGEmBus (the last signed release, retired upstream, needs admin) for full virtual-controller remapping.
+- Shared binary uploads: the Depot accepts shader caches and shared save states from people, with no fixed per-file size limit. They are untrusted data: BLAKE3-checked, never run, offered only when the emulator version (and the GPU family where the cache type depends on it) match. An upload is still refused when it would go past the uploader's quota or leave the Depot's disk nearly full (Depot security is unchanged). Configs, controller layouts and performance reports are small JSON.
+- IsThereAnyDeal: one API key in the Depot's config (a Docker secret); the Depot fetches price history and serves it to its launchers. Never sent to clients.
+- ScreenScraper: the developer id and one ScreenScraper account are in the Depot's config; the Depot fetches 3D box art, scans and manuals and serves them to its launchers. Until they are set, those are off.
+- Wake-on-LAN: the Depot sends the wake packet, opt-in in its config, which then needs host networking. Launchers report their network card's address; only a person's own devices wake their own PCs.
+- Speedrun auto-splitting: livesplit-core's WebAssembly auto-splitting runtime, sandboxed (no file or network access), running only auto-splitters the person picks.
+
+Consequences: the Depot gains config variables for IsThereAnyDeal, ScreenScraper and Wake-on-LAN, each optional and listed in `.env.example`.
