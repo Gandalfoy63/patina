@@ -36,7 +36,7 @@ The Depot reads its configuration from the environment. `.env.example` lists eve
 ```sh
 export PATINA_DEPOT_PUBLIC_URL=https://192.168.1.20:8787   # the address launchers use
 export PATINA_DEPOT_GAMES=/srv/games                      # your games, mounted read-only
-docker compose up -d --build
+docker compose up -d                                      # from Docker Hub; add --build to build this checkout
 docker compose exec depot patina-depot owner set <name>   # type the owner password
 ```
 
@@ -57,7 +57,7 @@ Big Picture is Patina full screen for a TV or a handheld, driven by a controller
 
 `scripts/release.sh --build-only` checks and builds the current version without committing or tagging.
 
-A tag with a suffix (`v0.3.0-beta.1`) is a beta. Publishing a draft moves the update channels to it: the beta channel gets every release, the stable channel only releases without a suffix. The Depot image goes to `ghcr.io/<owner>/patina-depot`, and to Docker Hub as `<username>/patina-depot` when the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN` are set, with its version and the `beta` tag, plus `stable` and `latest` for a stable release; point `image:` in `compose.yaml` at the tag you follow and run `docker compose pull && docker compose up -d`.
+A tag with a suffix (`v0.3.0-beta.1`) is a beta. Publishing a draft moves the update channels to it: the beta channel gets every release, the stable channel only releases without a suffix. The Depot image goes to `ghcr.io/<owner>/patina-depot`, and to Docker Hub as `<username>/patina-depot` when the repository variable `DOCKERHUB_USERNAME` and the secret `DOCKERHUB_TOKEN` are set, with its version and the `beta` tag, plus `stable` and `latest` for a stable release; set `PATINA_DEPOT_TAG` to the tag you follow (`latest` by default) and run `docker compose pull && docker compose up -d`.
 
 ### Windows signing (SignPath Foundation)
 
