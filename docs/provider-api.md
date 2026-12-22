@@ -93,6 +93,7 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 | `feed_changed` | | Everyone, when an entry, reaction, comment or review is added or removed. The launcher refetches the feed and reviews |
 | `chat_changed` | `user_id`, `is_new_message` | Both people of a conversation, when a message is sent, read or deleted, or one blocks the other. `user_id` is the other person; `is_new_message` is true for the recipient of a new message |
 | `invite_received` | `invite_id` | The person invited, when a friend invites them to a game. The launcher reads it through `GET /social/invites` |
+| `remote_installs_changed` | | The person, when one of their remote installs is asked for, moves on or is cancelled. Launchers fetch `GET /remote-installs/queue`; phones refetch `GET /remote-installs` |
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
 
@@ -303,6 +304,21 @@ Mod profiles people share (`patina_core::modpacks`). Everyone with a client key 
 | DELETE | `/api/v1/modpacks/comments/{id}` | | 204; the comment's or the modpack's author only |
 
 Each `ModpackSummary` says `is_mine` for the viewer. Modpacks of disabled people are not found. An invalid modpack or comment is 422.
+
+## Remote installs
+
+A person's devices (a phone, another PC) queue installs of Depot games on that person's own PCs (`patina_core::remote`, `docs/decisions.md`). Launchers report themselves; nobody sees or drives another person's PCs, and another person's or a revoked key's device is not found.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| PUT | `/api/v1/devices/me` | `DeviceReport` (`name`, `platform` `windows`, `linux` or `steam_deck`, at most 16 `drives` with a launcher-chosen `id`, a `label` that is never a full path, and `free_bytes`) | 204 |
+| DELETE | `/api/v1/devices/me` | | 204: this launcher no longer offers itself |
+| GET | `/api/v1/devices` | | `Device[]`: the person's PCs with keys still valid, `last_seen_at` from the key, `is_this_device` |
+| POST | `/api/v1/remote-installs` | `NewRemoteInstall` (`device_key_id`, `game_id` the family id, `drive_id`) | 201 `RemoteInstall` with the newest build's title and size; 404 for a PC or game the person cannot see; 422 for an unknown drive; 409 when that PC already installs the game or 50 installs are waiting |
+| GET | `/api/v1/remote-installs` | | `RemoteInstall[]`, newest first, at most 100 kept |
+| GET | `/api/v1/remote-installs/queue` | | This PC's queued and downloading installs |
+| PUT | `/api/v1/remote-installs/{id}` | `RemoteInstallUpdate` (`state`, `progress_bytes` up to `total_bytes`, `error` up to 300 characters) | 204; 403 for any key but the target PC's; 409 once it ended. States go `queued`, `downloading`, then `installed`, `failed` or `cancelled` |
+| DELETE | `/api/v1/remote-installs/{id}` | | 204: cancels a waiting or running install, or clears one that ended |
 
 ## Game invites
 

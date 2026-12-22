@@ -178,3 +178,15 @@ Context: milestone 12 installs mods from Nexus Mods and mod.io with profiles and
 - Modpacks: new Depot routes publish modpacks with their mod list, load order and config files; ratings and comments. Mods are referenced by source (mod.io or Nexus id, file id, version, hash) and each person downloads them from the source with their own account. The Depot never stores mod files.
 
 Consequences: mods apply only when Patina starts the game (directly or through the Steam launch option). The usvfs DLL needs the Windows SDK and is built in CI only. Update: Patina ships usvfs's own release build (v0.5.7.2, its archive pinned by SHA-256 in the release workflow) instead of building it, and loads it at run time.
+
+## 2026-12-22: Mobile companion, signing and website (milestone 13)
+
+Context: milestone 13 adds a phone app that queues installs on a PC, signed Windows installers and a project website.
+
+Decision (owner's choices):
+
+- Phone to PC: through the Depot only. The phone links to the Depot with its own client key, like a launcher. Launchers report themselves and their library drives; the phone asks the Depot to install a Depot game on one of the person's own PCs and drive, the Depot passes it to that launcher over the live events socket (and the launcher also checks on its own), and the launcher reports progress back. A person's devices see only that person's PCs and installs. Without a Depot, a phone cannot pair for now: no launcher runs a network-facing server.
+- Signing: SignPath Foundation's free signing for open-source projects. The owner applies; once approved, the release workflow submits the Windows installer to SignPath and attaches the signed copy. Until then installers stay unsigned and the workflow skips the step.
+- Website: Astro, static, on GitHub Pages, in `apps/website`, with the Patina design tokens and Inter; no React unless a page needs it.
+
+Consequences: remote installs need a linked Depot. The signing step needs the repository variables and secret SignPath gives on approval.

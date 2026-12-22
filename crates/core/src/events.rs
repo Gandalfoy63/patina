@@ -70,6 +70,9 @@ pub enum LiveEvent {
         #[ts(type = "number")]
         group_id: i64,
     },
+    /// A remote install of this person was asked for, changed or ended:
+    /// launchers fetch their queue, phones refresh progress.
+    RemoteInstallsChanged,
     /// A health alert, for the people the owner chose to alert. Only its
     /// kind: the subject may be a storage path, which never leaves the Depot.
     Alert { kind: AlertKind },
