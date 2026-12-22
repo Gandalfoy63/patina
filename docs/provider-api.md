@@ -351,6 +351,14 @@ Artwork from ScreenScraper for a ROM the launcher has (`patina_core::scans`, sec
 | GET | `/api/v1/scans?platform=&rom_crc32=&size_bytes=&file_name=[&serial=]` | | `ScanLookup`, tagged by `state`: `not_configured`, `not_found`, `unavailable` with a `reason` (`quota_reached`, `closed`, `refused`), or `found` with the `title` and `media` (`ScanMedia`: `id`, `kind`, `region`, `format` `png`, `jpg` or `pdf`). 422 for a platform without ROMs, a CRC-32 that is not 8 lowercase hex digits, or a file name with a path or control characters. Counts against the download rate limit |
 | GET | `/api/v1/scans/media/{id}/file` | | The image or PDF manual, with `Range` support, its content type and its sum in `x-patina-blake3`, which the launcher verifies. The Depot fetches it from ScreenScraper the first time and checks it starts like its format. 404 when ScreenScraper has no such file; 409 when ScreenScraper is not answering; `storage_full` when the disk is low. Counts against the download rate limit |
 
+## Price history
+
+Prices from IsThereAnyDeal (`patina_core::prices`, section 8.16). The owner sets an IsThereAnyDeal API key in the Depot config (`PATINA_DEPOT_ITAD_API_KEY` or `_FILE`); without it the lookup answers `not_configured`. The Depot makes every IsThereAnyDeal request, one at a time and spaced, with the key in the `ITAD-API-Key` header, and never sends it to launchers. An answer is kept per game and country, 12 hours when found and 7 days when unknown; failures are not kept.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/prices?country=[&steam_app_id=][&title=]` | | `PriceHistory`, tagged by `status`: `not_configured`, `not_found`, `unavailable` (IsThereAnyDeal refused or did not answer; try later), or `found` with `title`, `page_url` (the game's IsThereAnyDeal page, to credit it), `history` (`PricePoint`: `timestamp`, `shop_id`, `shop_name`, `price_cents`, `regular_cents`, `currency`, `cut`; newest first, two years at most, 500 at most), `lowest` (the lowest price ever, or null) and `fetched_at`. A Steam app id wins over a title; a title must match IsThereAnyDeal's exactly. 422 for a country that is not two uppercase letters, a zero app id, an empty, overlong (200) or control-character title, or neither. Counts against the download rate limit |
+
 ## Controller layouts
 
 People share a game's remapping per kind of controller (`patina_core::controller`, section 8.14). Everyone with a key reads and rates them; only the author changes or removes theirs. A layout is data only: buttons, keys from a fixed list, mouse buttons and action set switches, checked by `ControllerLayout::problem` before it is stored.
