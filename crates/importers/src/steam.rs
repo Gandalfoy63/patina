@@ -134,7 +134,8 @@ impl SteamSource {
         playtime
     }
 
-    fn artwork(&self, app_id: u32) -> Artwork {
+    /// What Steam's cache holds for a game, installed or only owned.
+    pub fn artwork(&self, app_id: u32) -> Artwork {
         let cache = self.root.join("appcache").join("librarycache");
         let app_folder = cache.join(app_id.to_string());
         let find = |file_name: &str| {
