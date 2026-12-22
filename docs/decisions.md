@@ -213,3 +213,8 @@ Update, 2026-12-22 (auto-splitting, open for the owner): livesplit-core's auto-s
 Update, 2026-12-22 (auto-splitting, owner's answer): Patina runs auto-splitters in its own host. `crates/autosplit` is a fork of `livesplit-auto-splitting` at that commit (MIT OR Apache-2.0, kept), with the same auto-splitter API so LiveSplit auto-splitters run unchanged. The fork gives WASI no folder, environment variable or network, caps memory at 256 MiB, and asks the launcher about every process an auto-splitter tries to see. The launcher allows the running game's process tree, processes inside the folder it watches, and process names the person approved for that game; any other name is listed for approval and looks missing to the auto-splitter until then. An update stuck for 5 seconds stops it until the game starts again. Reading a game's memory is what auto-splitters do, so an approved process stays readable.
 
 Update, 2026-12-22 (IsThereAnyDeal): built from ITAD's OpenAPI file (github.com/IsThereAnyDeal/API, `dist/openapi.yaml`) and its terms (credit IsThereAnyDeal, do not change its data). That file says new app registrations are paused for now, so an owner without a key already cannot turn price history on until ITAD reopens them.
+
+## 2026-12-22: Docker Hub, and the website inside the Depot image
+
+Choice (owner's): the Depot image is published on Docker Hub as well as GHCR, and carries the project website.
+Consequences: a Depot's root address shows the website instead of redirecting to the admin UI, which stays at `/admin/`. The site follows the access mode, so a LAN Depot shows it on the LAN only. GitHub Pages becomes a manual option.
