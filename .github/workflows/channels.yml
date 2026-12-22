@@ -3,7 +3,10 @@ name: Channels
 # Publishing a release draft moves the update channels to it: the launcher's
 # update manifest (latest.json) is copied to the updater-beta release, and to
 # updater-stable for a stable release; the Depot image is pushed with its
-# version and the beta tag, plus stable and latest for a stable release.
+# version and the beta tag, plus stable and latest for a stable release. It
+# goes to GHCR, and to Docker Hub when the repository variable
+# DOCKERHUB_USERNAME and the secret DOCKERHUB_TOKEN (an access token with read
+# and write rights) are set.
 on:
   release:
     types: [published]
@@ -60,10 +63,17 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v4
+        if: vars.DOCKERHUB_USERNAME != ''
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/patina-depot
+          images: |
+            ghcr.io/${{ github.repository_owner }}/patina-depot
+            name=docker.io/${{ vars.DOCKERHUB_USERNAME }}/patina-depot,enable=${{ vars.DOCKERHUB_USERNAME != '' }}
           tags: |
             type=semver,pattern={{version}},value=${{ github.event.release.tag_name }}
             type=raw,value=beta
@@ -74,6 +84,9 @@ jobs:
         with:
           context: .
           push: true
+          # The website inside the image links to this repository's releases.
+          build-args: |
+            PATINA_REPOSITORY_URL=${{ github.server_url }}/${{ github.repository }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
