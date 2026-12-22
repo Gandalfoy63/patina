@@ -12,7 +12,7 @@ The Windows installer includes usvfs from Mod Organizer 2 (GPL-3.0-or-later), un
 
 ## Status
 
-Early development. Milestones 1 to 4 are done: the library with Steam import, game pages and launching; metadata, ROM folders and emulators; Discover with taste profiles, profiles and stats; the Depot with accounts, client keys, imports, the admin page, backups, health alerts, a Docker image and downloads to the launcher. Milestone 5 (requests, notifications, build detection and updates) is next.
+Early development. Milestones 1 to 12 are done, from the library and emulators to the Depot, social features, Big Picture, the in-game overlay and mods. Milestone 13 (the phone companion, the website and distribution) is in progress.
 
 ## Build and run
 

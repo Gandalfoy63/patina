@@ -1,5 +1,6 @@
-export type { ButtonSize, ButtonVariant } from "./components/Button";
-export { Button, buttonClasses, IconButton } from "./components/Button";
+export type { ButtonSize, ButtonVariant } from "./buttonClasses";
+export { buttonClasses } from "./buttonClasses";
+export { Button, IconButton } from "./components/Button";
 export { Dialog } from "./components/Dialog";
 export type { BadgeTone } from "./components/Feedback";
 export { Badge, EmptyState, ErrorState, Kbd, Progress, Skeleton } from "./components/Feedback";
