@@ -143,7 +143,8 @@ impl SteamSource {
                 .or_else(|| existing(cache.join(format!("{app_id}_{file_name}"))))
         };
         Artwork {
-            cover: find("library_600x900.jpg"),
+            // Games released since 2024 name their cover `library_capsule.jpg`.
+            cover: find("library_600x900.jpg").or_else(|| find("library_capsule.jpg")),
             hero: find("library_hero.jpg"),
             logo: find("logo.png"),
             header: find("header.jpg").or_else(|| find("library_header.jpg")),
@@ -484,6 +485,25 @@ mod tests {
                 .expect("legacy cover")
                 .ends_with("400_library_600x900.jpg")
         );
+    }
+
+    #[test]
+    fn newer_games_cover_is_the_library_capsule() {
+        let temp = tempfile::tempdir().expect("temp dir");
+        let folder = temp
+            .path()
+            .join("appcache/librarycache/4704690/ac3c3c6d61e772101de5f95ac08b425e1b878ca8");
+        std::fs::create_dir_all(&folder).expect("cache folder");
+        std::fs::write(folder.join("library_capsule.jpg"), b"jpeg").expect("cover");
+        let steam = SteamSource::at(temp.path());
+        assert!(
+            steam
+                .artwork(4_704_690)
+                .cover
+                .expect("capsule cover")
+                .ends_with("library_capsule.jpg")
+        );
+        assert!(steam.artwork(1).cover.is_none());
     }
 
     #[test]
