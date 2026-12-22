@@ -1,11 +1,13 @@
 import { cx } from "./cx";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   /** Play, Install and Download only. */
   primary: "bg-play text-on-play hover:bg-play-hover active:bg-play-pressed",
+  /** Moving forward through onboarding and other guided flows. */
+  accent: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed",
   secondary: "bg-surface-raised text-fg hover:bg-surface-hover border border-border",
   ghost: "text-fg-muted hover:bg-surface-hover hover:text-fg",
   danger: "bg-surface-raised text-danger hover:bg-surface-hover border border-border",

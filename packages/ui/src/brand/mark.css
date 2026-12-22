@@ -1,0 +1,60 @@
+/*
+ * The cartridge mark's two forms. Patina is one cartridge; the Depot is a
+ * stack of three. The middle one never moves: the front slides down and
+ * left, the back up and right, so the stack fans out around the mark's
+ * centre. Masks hold copies of the same shapes with the same classes, so the
+ * gaps travel with the cartridges.
+ */
+.patina-mark-front,
+.patina-mark-back {
+  transform: translate(0, 0);
+  /* A touch past its place, then back: the cartridges click into the stack. */
+  transition: transform 540ms cubic-bezier(0.3, 1.25, 0.5, 1);
+}
+.patina-mark-back {
+  transition-delay: 90ms;
+}
+/* The Depot logo's intro: the P lands first (logo.css), and its hit opens the stack. */
+.patina-depot-intro .patina-mark-front {
+  animation: patina-mark-open 540ms cubic-bezier(0.3, 1.25, 0.5, 1) 700ms backwards;
+}
+.patina-depot-intro .patina-mark-back {
+  animation: patina-mark-open 540ms cubic-bezier(0.3, 1.25, 0.5, 1) 790ms backwards;
+}
+.patina-depot-intro .patina-mark-behind {
+  animation: patina-logo-fade 1ms linear 640ms backwards;
+}
+.patina-mark[data-form="patina"] :is(.patina-mark-front, .patina-mark-back) {
+  /* Closing must not overshoot: the back cartridge would peek out below. */
+  transition-timing-function: cubic-bezier(0.5, 0, 0.2, 1);
+}
+.patina-mark[data-form="depot"] .patina-mark-front {
+  transform: translate(-22px, 22px);
+}
+.patina-mark[data-form="depot"] .patina-mark-back {
+  transform: translate(22px, -22px);
+}
+.patina-mark-knock {
+  /* The middle of the cartridge's bottom edge. Not a fill-box: the intro's
+     streaks inside would widen it. */
+  transform-box: view-box;
+  transform-origin: 128px 232px;
+}
+
+@keyframes patina-mark-open {
+  from {
+    transform: translate(0, 0);
+  }
+}
+
+/* tokens.css collapses durations, not delays. */
+:root[data-motion="reduce"] :is(.patina-mark, .patina-depot-intro) [class*="patina-mark-"] {
+  animation-delay: 0ms;
+  transition-delay: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root :is(.patina-mark, .patina-depot-intro) [class*="patina-mark-"] {
+    animation-delay: 0ms;
+    transition-delay: 0ms;
+  }
+}

@@ -1,6 +1,12 @@
+export { CARTRIDGE, FULL_VIEWBOX } from "./brand/geometry";
 export type { ButtonSize, ButtonVariant } from "./buttonClasses";
 export { buttonClasses } from "./buttonClasses";
+export type { BrandTextState } from "./components/BrandText";
+export { BrandText } from "./components/BrandText";
 export { Button, IconButton } from "./components/Button";
+export type { CartridgeForm, CartridgeMotion } from "./components/CartridgeMark";
+export { CartridgeMark } from "./components/CartridgeMark";
+export { DepotLogo } from "./components/DepotLogo";
 export { Dialog } from "./components/Dialog";
 export type { BadgeTone } from "./components/Feedback";
 export { Badge, EmptyState, ErrorState, Kbd, Progress, Skeleton } from "./components/Feedback";
@@ -13,3 +19,4 @@ export { cx } from "./cx";
 export { formatBytes, formatRelativeTime } from "./format";
 export type { Bundles, I18nValue, LanguageChoice, Locale, Translate, TranslateArgs } from "./i18n";
 export { createBundles, I18nProvider, resolveLocale, useI18n, useT } from "./i18n";
+export { isMotionReduced, setMotionReduced, waitForMotion } from "./motion";

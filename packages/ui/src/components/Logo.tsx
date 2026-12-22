@@ -24,6 +24,8 @@ type LogoProps = {
   size?: number;
   /** Plays the intro when it appears and again on click. Reduced motion shows the last frame. */
   isAnimated?: boolean;
+  /** Sinks "atina" into the baseline, leaving the mark alone; false raises it again. */
+  isWordHidden?: boolean;
   className?: string;
 };
 
@@ -32,7 +34,13 @@ type LogoProps = {
  * screen uses this component, so changing `brand/geometry.ts` changes the
  * logo everywhere.
  */
-export function Logo({ variant = "full", size = 24, isAnimated = true, className }: LogoProps) {
+export function Logo({
+  variant = "full",
+  size = 24,
+  isAnimated = true,
+  isWordHidden = false,
+  className,
+}: LogoProps) {
   // React's ids hold characters that break url(#…) references in some engines.
   const id = `patina-logo-${useId().replace(/[^\w-]/g, "")}`;
   // A new key remounts the drawing, which starts the intro over.
@@ -56,12 +64,12 @@ export function Logo({ variant = "full", size = 24, isAnimated = true, className
       className={cx("shrink-0", isAnimated && "patina-logo-intro cursor-pointer", className)}
     >
       {isAnimated ? <AnimatedMark id={id} /> : <StillMark />}
-      {isFull && <Word id={id} />}
+      {isFull && <Word id={id} isHidden={isWordHidden} />}
     </svg>
   );
 }
 
-function StillMark() {
+export function StillMark() {
   return <path className="fill-brand" fillRule="evenodd" d={`${CARTRIDGE} ${LETTER_P}`} />;
 }
 
@@ -71,7 +79,7 @@ function StillMark() {
  * is still outside. Only the cartridge takes the knock, so it tips around
  * its own bottom edge.
  */
-function AnimatedMark({ id }: { id: string }) {
+export function AnimatedMark({ id }: { id: string }) {
   const holeId = `${id}-hole`;
   const outsideId = `${id}-outside`;
   return (
@@ -111,8 +119,12 @@ function AnimatedMark({ id }: { id: string }) {
   );
 }
 
-/** "atina", each letter rising out of the baseline in turn. */
-function Word({ id }: { id: string }) {
+/**
+ * "atina", each letter rising out of the baseline in turn. The group around
+ * each letter does the hiding, apart from the intro on the letter itself, so
+ * either can happen at any time without a jump.
+ */
+function Word({ id, isHidden }: { id: string; isHidden: boolean }) {
   const clipId = `${id}-word`;
   return (
     <g clipPath={`url(#${clipId})`}>
@@ -121,16 +133,21 @@ function Word({ id }: { id: string }) {
           <rect {...WORD_CLIP} />
         </clipPath>
       </defs>
-      <g transform={WORD_TRANSFORM} className="fill-fg">
+      <g transform={WORD_TRANSFORM} className="fill-fg" data-hidden={isHidden}>
         {LETTERS.map((letter, index) => (
-          <path
+          <g
             // biome-ignore lint/suspicious/noArrayIndexKey: the letters are fixed and "a" appears twice
             key={index}
-            className="patina-logo-letter"
-            style={{ "--patina-letter": index } as CSSProperties}
-            fillRule="evenodd"
-            d={letter}
-          />
+            className="patina-logo-slot"
+            style={
+              {
+                "--patina-letter": index,
+                "--patina-letter-from-end": LETTERS.length - 1 - index,
+              } as CSSProperties
+            }
+          >
+            <path className="patina-logo-letter" fillRule="evenodd" d={letter} />
+          </g>
         ))}
       </g>
     </g>

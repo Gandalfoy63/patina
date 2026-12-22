@@ -25,6 +25,32 @@
   animation-delay: calc(1120ms + var(--patina-letter) * 50ms);
 }
 
+/* "atina" sinking away and coming back (isWordHidden): last letter out first. */
+.patina-logo-slot {
+  transform: translateY(0);
+  transition: transform 260ms var(--ease-standard);
+  transition-delay: calc(var(--patina-letter) * 40ms);
+}
+[data-hidden="true"] > .patina-logo-slot {
+  transform: translateY(100px);
+  transition-timing-function: cubic-bezier(0.6, 0, 1, 0.8);
+  transition-delay: calc(var(--patina-letter-from-end) * 40ms);
+}
+
+/* tokens.css collapses durations, not delays. */
+:root[data-motion="reduce"] .patina-logo-intro [class*="patina-logo-"],
+:root[data-motion="reduce"] [data-hidden] > .patina-logo-slot {
+  animation-delay: 0ms;
+  transition-delay: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .patina-logo-intro [class*="patina-logo-"],
+  :root [data-hidden] > .patina-logo-slot {
+    animation-delay: 0ms;
+    transition-delay: 0ms;
+  }
+}
+
 @keyframes patina-logo-fade {
   from {
     opacity: 0;

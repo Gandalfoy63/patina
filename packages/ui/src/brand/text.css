@@ -1,0 +1,32 @@
+/*
+ * Words in the logo's letters: each letter rises out of the baseline and
+ * sinks back into it, the same move as "atina" in logo.css. Transitions
+ * rather than keyframes, so a word sent away while it is still arriving
+ * turns around from where each letter is.
+ */
+.patina-text-letter {
+  /* Letters with a tail hide further down: their clip reaches the descender. */
+  --patina-text-drop: 100px;
+  transform: translateY(0);
+  transition: transform 300ms var(--ease-standard);
+  transition-delay: var(--patina-text-delay, 0ms);
+}
+.patina-text-letter[data-descending] {
+  --patina-text-drop: 128px;
+}
+.patina-text[data-shown="false"] .patina-text-letter {
+  transform: translateY(var(--patina-text-drop));
+  /* Leaves with the arrival's curve reversed: slow to let go, then gone. */
+  transition-duration: 240ms;
+  transition-timing-function: cubic-bezier(0.6, 0, 1, 0.8);
+}
+
+/* tokens.css collapses durations, not delays. */
+:root[data-motion="reduce"] .patina-text-letter {
+  transition-delay: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .patina-text-letter {
+    transition-delay: 0ms;
+  }
+}
