@@ -59,6 +59,10 @@ Big Picture is Patina full screen for a TV or a handheld, driven by a controller
 
 A tag with a suffix (`v0.3.0-beta.1`) is a beta. Publishing a draft moves the update channels to it: the beta channel gets every release, the stable channel only releases without a suffix. The Depot image goes to `ghcr.io/<owner>/patina-depot` with its version and the `beta` tag, plus `stable` and `latest` for a stable release; point `image:` in `compose.yaml` at the tag you follow and run `docker compose pull && docker compose up -d`.
 
+### AUR package
+
+Linux releases also carry a deb, which the AUR package `patina-bin` repackages (`packaging/aur/PKGBUILD.in`, rendered by `scripts/aur-package.sh`). Publishing a stable release renders the package from the release's deb and pushes it to the AUR when the repository secret `AUR_SSH_PRIVATE_KEY` (the SSH key of the AUR account that maintains `patina-bin`) and the variable `AUR_MAINTAINER` are set. Create the `patina-bin` package on the AUR once with that account. A package install never updates itself: pacman does.
+
 ### Updater key (once)
 
 Launchers only install updates signed with the project's key. Make it on your own machine, never in the repository:
