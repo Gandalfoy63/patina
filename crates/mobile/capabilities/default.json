@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The companion's own commands, which every window may call.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

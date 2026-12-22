@@ -21,7 +21,9 @@ Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player'
 | `crates/mods` | Mod sources, staging, profiles, modpacks | Milestone 12 |
 | `apps/launcher` | Launcher UI (React, TypeScript, Tailwind), desktop and Big Picture | Started |
 | `apps/depot-admin` | Depot admin UI: sign-in, dashboard, game review, people and keys, setup reports, settings | Started |
-| `apps/mobile` | Mobile companion (Tauri 2 mobile) | Milestone 13 |
+| `crates/mobile` | Phone companion backend (Tauri 2, Android first): links with a Depot link, keeps the key in the keystore, calls the Depot | Started |
+| `crates/depot-link` | Depot links (`patina://depot/link`), key checks and pinned or public-root TLS, shared by the launcher and the phone | Started |
+| `apps/mobile` | Phone companion UI: link by QR code or paste, Depot library, install on one of your PCs, install progress | Started |
 | `apps/website` | Static project website | Milestone 13 |
 | `packages/ui` | Design tokens, logo and the shared component library | Started |
 
@@ -131,6 +133,14 @@ The `.patina` folder holds everything needed to show and launch the game, so a m
 - Arrows stay inside the current landmark (sidebar, top bar, main region, a list, a settings section) while it has a target, and leave it only at its edge. Up and Down pick the nearest row first, then the closest control in it.
 - Dialogs focus their `data-autofocus` element (else the first field) when they open and give focus back to the control that opened them; WebKitGTK does neither on its own. Controls that save in the background stay enabled while saving, since disabling the focused control strands keyboard and controller focus.
 - Library filters, sort and view live in the URL and are remembered between visits. Discover filters live in the URL too.
+
+## Phone companion
+
+- `crates/mobile` is a Tauri 2 app whose library is the Android entry point; its desktop binary runs the same app for development (`pnpm mobile`, or `pnpm mobile:android` with a phone or emulator). The Android project is committed in `crates/mobile/gen/android`.
+- It links like a launcher: the Depot admin page shows a new key's link as a QR code, the phone scans or pastes it, and the key is checked with `GET /me` before anything is saved. The key goes in the Android Keystore through `keyring-core` with `android-native-keyring-store` (the desktop keyring in development builds); the Depot address and certificate fingerprint go in `depot.json` in the app's data folder.
+- TLS trusts the pinned fingerprint from the link, else the public web roots (`webpki-roots`), so the phone needs no platform verifier.
+- It uses only client routes: `/games`, `/devices` and `/remote-installs`. The installs list refreshes every 5 seconds while one is waiting or downloading, and not at all otherwise; the phone holds no live events socket.
+- Strings live in `apps/mobile/src/i18n/{en,fr}.ftl`. Fluent setup, byte and time formatting and the QR code are shared through `packages/ui`.
 
 ## Depot runtime
 

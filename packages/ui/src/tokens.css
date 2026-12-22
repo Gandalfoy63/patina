@@ -97,6 +97,10 @@
   --color-fg-muted: var(--navy-300);
   --color-fg-subtle: var(--navy-400);
 
+  /* QR codes stay dark on light in every theme: scanners expect that polarity. */
+  --color-code-dark: var(--navy-950);
+  --color-code-light: var(--navy-50);
+
   /* Focus rings, the selected state, links and search highlights. */
   --color-accent: var(--accent-400);
   --color-accent-hover: var(--accent-300);

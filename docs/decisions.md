@@ -191,6 +191,8 @@ Decision (owner's choices):
 
 Consequences: remote installs need a linked Depot. The signing step needs the repository variables and secret SignPath gives on approval.
 
+Implementation notes (decided without asking, nothing expensive to undo): the phone keeps its key in the Android Keystore (`keyring-core` and `android-native-keyring-store`, since `keyring` 4 does not cover Android), trusts the pinned fingerprint or else public web roots, and polls the installs list while an install is active instead of holding a live socket. The admin page draws each new key's link as a QR code (`uqr`), on the page only.
+
 ## 2026-12-22: Controllers, shared uploads and outside services (milestones 14 and 15)
 
 Context: asked ahead of time, so the run continues without stopping.

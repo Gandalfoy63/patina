@@ -6,5 +6,9 @@ export { Badge, EmptyState, ErrorState, Kbd, Progress, Skeleton } from "./compon
 export type { SelectOption } from "./components/Form";
 export { Checkbox, Field, Input, Select, Switch, Textarea } from "./components/Form";
 export { Logo } from "./components/Logo";
+export { QrCode } from "./components/QrCode";
 export { Tabs } from "./components/Tabs";
 export { cx } from "./cx";
+export { formatBytes, formatRelativeTime } from "./format";
+export type { Bundles, I18nValue, LanguageChoice, Locale, Translate, TranslateArgs } from "./i18n";
+export { createBundles, I18nProvider, resolveLocale, useI18n, useT } from "./i18n";
