@@ -230,8 +230,23 @@ Context: every person had to create their own IGDB, SteamGridDB, Steam, RetroAch
 Decision (owner's choice): the Depot's owner sets these keys once in the Depot config, and linked launchers look everything up through the Depot. A launcher's own key is used for a service the Depot has no key for, or when the Depot fails. What a lookup finds is saved on the launcher, as before.
 
 - The Depot runs a closed list of typed lookups (`patina_core::sources`), not a proxy for addresses a client picks. Both sides build the same request from it.
-- Keys stay in the config or a Docker secret, like every other third-party credential: not in the database, the admin UI or any answer.
+- Keys stay in the config or a Docker secret, like every other third-party credential: not in the database, the admin UI or any answer. (Changed the same day: see "Depot settings in the admin page".)
 - Steam: sign-in is Steam's OpenID page in the browser, answered on a loopback address with a random path, then confirmed with Steam. It gives Patina the account's id and nothing else.
 - RetroAchievements has no sign-in for third-party apps, so a person gives a username, checked against the service. Anyone can type any username: the progress shown is public anyway.
 
 Consequences: people with a client key can look up public Steam and RetroAchievements accounts with the owner's keys, and the owner's own private Steam game details by their id. Lookups are limited per key.
+
+## 2026-12-22: Depot settings in the admin page
+
+Context: every Depot setting was an environment variable. A person setting up a Depot at home had to edit a file on the server and restart a container for each key.
+
+Decision (owner's choice): every setting is edited in the admin page, with a test per service, diagnostics and help to set up. The environment keeps working.
+
+- **Precedence**: a value saved in the page wins, the environment is the fallback, and clearing a saved value goes back to it. Both go through the same validation. The listening address, data folder, admin page folder, TLS files and settings key file stay in the environment: the container decides them, or they must be known before the database opens.
+- **Secrets at rest**: AES-256-GCM-SIV through `aws-lc-rs`, which rustls already brings in. A random nonce per value, the setting's name as associated data, and a 32 byte key in `<data>/settings.key` (mode 0600, never overwritten) or in a file named by `PATINA_DEPOT_SETTINGS_KEY_FILE`. GCM-SIV because a repeated nonce would not reveal anything but equal values.
+- **Write only**: the API says whether a secret is set and where it comes from, never its value. Torznab addresses count as secrets, since they carry keys.
+- **The key is not in backups**: a backup alone does not give the owner's keys away. After a restore on another machine the secrets are typed again; everything else is back, and the Depot starts.
+- **Restart in the same process**, so it works without Docker. A wrong setting must not lock the owner out: a start falls back to the last settings that worked, an access mode or proxy change is undone when the owner does not come back within 10 minutes, and `patina-depot settings reset` works from the command line. Public mode without a certificate now serves the local network and says so, where it refused to start before.
+- **Owner creation stays on the command line**: creating it in the browser would give a new Depot to whoever opens it first.
+
+What the encryption protects against: a copied or leaked database or backup, and a disk that holds only backups. What it does not: someone who can read the whole data folder has the key next to the database, and someone who controls the running Depot can use the secrets. For more separation, keep the key in a Docker secret. An owner's stolen session can replace or test secrets, not read them. Nor can it send a saved one elsewhere by changing the address of Prowlarr, qBittorrent or FlareSolverr: a secret goes only to the scheme, host and port it was saved for, until it is typed again, and a redirect to another server is not followed. An address that comes from the environment is trusted, since whoever sets it can read the secrets anyway.

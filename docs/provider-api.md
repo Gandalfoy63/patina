@@ -5,7 +5,7 @@ The contract between the launcher, the admin UI and Patina Depot. Every type her
 ## Conventions
 
 - **Base path**: `/api/v1`.
-- **Transport**: HTTPS only. The Depot serves TLS itself, with the owner's certificate or a self-signed one it generates once (`<data>/tls`). A launcher pins a self-signed certificate by the SHA-256 fingerprint from its link. Behind a trusted reverse proxy (`PATINA_DEPOT_TRUSTED_PROXY`) the Depot serves plain HTTP to that proxy alone and reads the client address from the last `X-Forwarded-For` entry.
+- **Transport**: HTTPS only. The Depot serves TLS itself, with the owner's certificate or a self-signed one it generates once (`<data>/tls`). A launcher pins a self-signed certificate by the SHA-256 fingerprint from its link. Behind a trusted reverse proxy (the `trusted_proxy` setting or `PATINA_DEPOT_TRUSTED_PROXY`) the Depot serves plain HTTP to that proxy alone and reads the client address from the last `X-Forwarded-For` entry.
 - **Access modes**: every request is checked against the client address first. `lan` accepts private, link-local and loopback addresses; `tailscale` accepts 100.64.0.0/10, fd7a:115c:a1e0::/48 and loopback; `public` accepts any address but needs a real certificate or proxy. Others get `403 forbidden`.
 - **Launcher authentication**: `Authorization: Bearer <client key>`. A client key is a canonical, hyphenated UUIDv4 created by the owner, per person and device. The Depot stores only its SHA-256 hash. Keys can be revoked, and a disabled user's keys stop working.
 - **Admin authentication**: the `patina_admin` session cookie (`HttpOnly`, `Secure`, `SameSite=Strict`), set by signing in. Sessions end after 12 hours unused, on sign-out, or when the owner password is reset. Every request other than `GET`, `HEAD` and `OPTIONS` sends the session's CSRF token in `X-CSRF-Token`.
@@ -466,7 +466,7 @@ Under `/api/v1/admin`.
 | `POST /users/{id}/keys` | `CreateKeyRequest` | `201 CreatedKey`: the key once, and its link |
 | `DELETE /keys/{id}` | | `204`, key revoked |
 | `GET /settings` | | `DepotSettings` |
-| `PUT /settings` | `UpdateSettingsRequest` | `DepotSettings`. A new access mode applies at the next start |
+| `PUT /settings` | `UpdateSettingsRequest` | `DepotSettings`. A new access mode applies at the next start. `409` for `public` while the saved settings and the environment give neither a certificate nor a trusted proxy |
 | `GET /library` | | `LibraryStatus`: scan state, files left to hash, storage health, read failures |
 | `POST /library/scan` | | `202`; scans every storage path, then hashes new and changed files |
 | `GET /games` | | `AdminGame[]`, one per build, review first, with `family_id`, `build_count` and `is_current_build` |
@@ -482,6 +482,45 @@ Under `/api/v1/admin`.
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
 | `DELETE /setup-reports/{id}` | | `204`; dismissed |
 | `GET /dashboard` | | `Dashboard`: users with last seen, downloads and bytes over 30 days, popular games, pending work (including requests to approve and open chat reports), library status, open health alerts (`HealthAlert`: `disk_low`, `storage_unavailable`, `scan_failed`, `backup_failed`, `import_failed`, `search_unavailable`, `downloader_unavailable`, with the path, inbox name or host concerned) and the backup schedule (`BackupStatus`) |
+
+### Settings, restart, diagnostics and setup
+
+Under `/api/v1/admin`, owner only like the endpoints above, except `GET /owner`. Types are in `crates/core/src/depot_settings.rs`. Labels, help, messages, checks and steps come in the language of `Accept-Language`, English or French.
+
+A secret goes one way. No answer, error, log line or report holds one: a secret field has `value: null` with `is_set`, `source` and `is_unreadable`. A body the Depot cannot read answers `422` without repeating it. An error whose message is written for the page carries `Content-Language` (`en` or `fr`, from `Accept-Language`); every other message is in English.
+
+| Method and path | Body | Response |
+| --- | --- | --- |
+| `GET /owner` | | `OwnerStatus` (`has_owner`). No session needed: the sign-in page shows how to create the owner account. Nothing else about the owner is said |
+| `GET /settings/values` | | `SettingsView`: every setting (`SettingField`), the container's own settings, shown only (`LayoutField`), what each service is for and how to get its key (`SettingServiceInfo`), the redirect address to add in the Discord developer portal, and whether a change waits for a restart |
+| `PUT /settings/values` | `UpdateSettingValues` (`changes`: `name` and `value`; `null` or blank clears) | `SettingsView`. All changes are saved or none. `422 SettingsErrorBody` with a `SettingProblem` per field: `missing`, `invalid`, `conflict` or `type_again`, and what is expected. `type_again`: a saved secret would go to another address than the one it was saved for (scheme, host and port), so it has to be in the same body. The import folder cannot be or contain the data, backup or a storage folder. A problem that was there before and that the change does not touch does not stop it. `409` for a secret when the settings key is missing or damaged |
+| `DELETE /settings/values/{name}` | | `SettingsView`: the environment's value applies again. `404` for an unknown name, `422` like `PUT` when another setting needs this one |
+| `POST /settings/services/{service}/test` | `TestServiceRequest` (`values`: typed values used for this test only, over the saved ones; `{}` tests what is saved; only settings of that service) | `ServiceTestResult`: `works`, `refused`, `unreachable`, `not_configured` or `unexpected`, one sentence that says what to do, and the service's version when it tells it. `422 SettingsErrorBody` for typed values that are not valid. 20 tests a minute, then `429` |
+| `GET /run` | | `DepotRun`: this start's number and time, version, whether a change waits for a restart, the downloads, uploads and imports running now, and `confirm_before` |
+| `POST /restart` | `RestartRequest` (`even_if_busy`) | `202`. `409` while a download, an upload or an import runs, unless `even_if_busy`. A restart waits for running imports and for a release on its way to qBittorrent, refuses new ones with `409`, then closes connections within 10 seconds. It is done when `GET /run` answers with a higher `number`. The session stays valid |
+| `GET /diagnostics` | | `DiagnosticsReport`: the last run of the checks, made now if there is none since the start. The worst first |
+| `POST /diagnostics` | | `DiagnosticsReport`: runs the checks again. 6 a minute, then `429` |
+| `GET /diagnostics/report` | | `DiagnosticsText`: the last run and 20 log lines as text to paste, without secrets, people's names, IP addresses or the public address |
+| `GET /diagnostics/log?level=&search=` | | `LogLine[]`: up to 200 recent warnings and errors, newest first, kept in memory only. `level` is `warning` or `error` |
+| `GET /setup` | | `SetupChecklist`: the steps for a new Depot, from the saved settings, whether a storage or import folder is set (`has_storage_folder`), and whether the owner hid it. Backups count once the Depot can write to the folder or a backup is in it |
+| `PUT /setup` | `UpdateSetup` (`is_hidden`) | `SetupChecklist` |
+
+Settings by group. A value saved here wins over the environment variable `PATINA_DEPOT_<NAME>` (`log_level` is `PATINA_DEPOT_LOG`); lists are one entry per line.
+
+| Group | Settings (kind) |
+| --- | --- |
+| `general` | `public_url` (`web_address`) |
+| `access` | `trusted_proxy` (`ip_address`) |
+| `library` | `storage_paths` (`folder_list`), `shared_upload_gb` (`number`) |
+| `imports` | `import_dir` (`folder`), `max_import_gb` (`number`), `prowlarr_url` (`web_address`), `prowlarr_api_key` (`secret`), `torznab_urls` (`secret_list`), `flaresolverr_url` (`web_address`), `qbittorrent_url` (`web_address`), `qbittorrent_api_key` (`secret`), `qbittorrent_username` (`text`), `qbittorrent_password` (`secret`), `qbittorrent_category` (`text`), `downloads_path_map` (`path_map`) |
+| `metadata` | `igdb_client_id` (`text`), `igdb_client_secret`, `steamgriddb_api_key`, `steam_api_key`, `retroachievements_api_key`, `modio_api_key` (`secret`), `screenscraper_dev_id` (`text`), `screenscraper_dev_password` (`secret`), `screenscraper_user` (`text`), `screenscraper_password` (`secret`), `itad_api_key` (`secret`) |
+| `discord` | `discord_client_id` (`text`), `discord_client_secret`, `discord_bot_token` (`secret`) |
+| `backups` | `backup_dir` (`folder`), `backup_interval_hours`, `backup_keep` (`number`) |
+| `advanced` | `log_level` (`log_level`), `wake_on_lan` (`switch`), `wake_on_lan_broadcast` (`ip_address`) |
+
+Services: `igdb`, `steamgriddb`, `steam`, `retroachievements`, `modio`, `itad`, `screenscraper`, `prowlarr`, `torznab`, `flaresolverr`, `qbittorrent`, `discord`.
+
+After a restart with another access mode or trusted proxy, `confirm_before` says until when the owner has to use the admin page. Any request with the owner's session, or a sign-in, confirms. Otherwise the Depot puts those settings back and restarts.
 
 ## Library
 

@@ -12,6 +12,7 @@ pub mod chunks;
 pub mod compat;
 pub mod controller;
 pub mod dates;
+pub mod depot_settings;
 pub mod discord;
 pub mod display;
 pub mod emulator_data;
