@@ -12,7 +12,7 @@ The Windows installer includes usvfs from Mod Organizer 2 (GPL-3.0-or-later), un
 
 ## Status
 
-Early development. Milestones 1 to 14 are done, from the library and emulators to the Depot, social features, Big Picture, the in-game overlay, mods, the phone companion, distribution, controller remapping and performance reports. Milestone 15 (extras) is in progress.
+Early development. All 15 milestones are built, from the library and emulators to the Depot, social features, Big Picture, the in-game overlay, mods, the phone companion, distribution, controller remapping, performance reports and the extras (play picker, ROM patches, native ports, streaming and storage helpers, speedrun timer, game night, price history). Much of it is not yet tested on real hardware.
 
 ## Build and run
 
