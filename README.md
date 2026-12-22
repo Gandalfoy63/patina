@@ -59,6 +59,10 @@ Big Picture is Patina full screen for a TV or a handheld, driven by a controller
 
 A tag with a suffix (`v0.3.0-beta.1`) is a beta. Publishing a draft moves the update channels to it: the beta channel gets every release, the stable channel only releases without a suffix. The Depot image goes to `ghcr.io/<owner>/patina-depot` with its version and the `beta` tag, plus `stable` and `latest` for a stable release; point `image:` in `compose.yaml` at the tag you follow and run `docker compose pull && docker compose up -d`.
 
+### Windows signing (SignPath Foundation)
+
+Once SignPath Foundation approves the project, add the GitHub.com trusted build system to the SignPath project, paste `packaging/signpath/artifact-configuration.xml` as its artifact configuration, and set the repository variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` and the secret `SIGNPATH_API_TOKEN`. The release workflow then has the draft's installer signed, signs it again for the updater and replaces it before you publish. Without them the job is skipped and the installer stays unsigned. The program inside the installer is not signed on its own.
+
 ### AUR package
 
 Linux releases also carry a deb, which the AUR package `patina-bin` repackages (`packaging/aur/PKGBUILD.in`, rendered by `scripts/aur-package.sh`). Publishing a stable release renders the package from the release's deb and pushes it to the AUR when the repository secret `AUR_SSH_PRIVATE_KEY` (the SSH key of the AUR account that maintains `patina-bin`) and the variable `AUR_MAINTAINER` are set. Create the `patina-bin` package on the AUR once with that account. A package install never updates itself: pacman does.
