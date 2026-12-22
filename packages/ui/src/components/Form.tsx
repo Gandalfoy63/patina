@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import type {
   CSSProperties,
   InputHTMLAttributes,
@@ -226,14 +226,17 @@ type FieldProps = {
   description?: string;
   children: (id: string) => ReactNode;
   className?: string;
+  /** Shown before the label, in the subtle text colour. */
+  icon?: LucideIcon;
 };
 
 /** A labelled form row. The render prop receives the id to put on the control. */
-export function Field({ label, description, children, className }: FieldProps) {
+export function Field({ label, description, children, className, icon: Icon }: FieldProps) {
   const id = useId();
   return (
     <div className={cx("flex flex-col gap-2", className)}>
-      <label htmlFor={id} className="font-semibold">
+      <label htmlFor={id} className="flex items-center gap-2 font-semibold">
+        {Icon && <Icon aria-hidden size={16} className="shrink-0 text-fg-subtle" />}
         {label}
       </label>
       {description && <p className="text-fg-muted">{description}</p>}
@@ -248,14 +251,24 @@ type SwitchProps = {
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
+  /** Shown before the label, in the subtle text colour. */
+  icon?: LucideIcon;
 };
 
-export function Switch({ label, description, checked, disabled, onChange }: SwitchProps) {
+export function Switch({
+  label,
+  description,
+  checked,
+  disabled,
+  onChange,
+  icon: Icon,
+}: SwitchProps) {
   const id = useId();
   return (
     <div className="flex items-start justify-between gap-6">
       <div className="flex flex-col gap-1">
-        <label htmlFor={id} className="font-semibold">
+        <label htmlFor={id} className="flex items-center gap-2 font-semibold">
+          {Icon && <Icon aria-hidden size={16} className="shrink-0 text-fg-subtle" />}
           {label}
         </label>
         {description && <p className="text-fg-muted">{description}</p>}
