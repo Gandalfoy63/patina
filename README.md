@@ -6,6 +6,8 @@ Patina is a desktop game launcher that brings every game you own into one librar
 
 Runs on Windows, Linux and the Steam Deck. Licensed under GPL-3.0.
 
+The Windows installer includes usvfs from Mod Organizer 2 (GPL-3.0-or-later), unchanged, to show games their mods. Its source is at https://github.com/ModOrganizer2/usvfs (release v0.5.7.2).
+
 ![The Patina launcher](docs/images/launcher.png)
 
 ## Status
