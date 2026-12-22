@@ -9,13 +9,14 @@ import "../brand/logo.css";
 import "../brand/mark.css";
 
 const PRODUCT_NAME = "Patina Depot";
-const WORD = layoutText(PRODUCT_NAME);
+/** The front cartridge is the first letter, as in the Patina logo. */
+const WORD = layoutText(PRODUCT_NAME.slice(1));
 
 /** One cartridge's height, which `size` sets in the full logo as in <Logo />. */
 const CARTRIDGE_HEIGHT = 208;
 /** The stack's ink on the 256 grid. */
 const STACK = { x: 34, y: 2, width: 188, height: 252 };
-/** The words take the front P's cap height and baseline, as "atina" does in the logo. */
+/** The words take the front P's cap height and baseline, one letter gap after it. */
 const WORD_SCALE = 1.12;
 const WORD_X = 248;
 const WORD_Y = 0.88;
@@ -26,7 +27,7 @@ const WORD_DELAY_MS = 1120;
 const WORD_STAGGER_MS = 35;
 
 type DepotLogoProps = {
-  /** `full` is the stack followed by "patina depot"; `mark` is the stack alone. */
+  /** `full` is the stack followed by "atina depot"; `mark` is the stack alone. */
   variant?: "full" | "mark";
   /** As in <Logo />: the front cartridge's height for `full`, the square grid for `mark`. */
   size?: number;
@@ -65,7 +66,7 @@ export function DepotLogo({
       )}
     >
       <MarkLayers id={id} form="depot">
-        {isAnimated ? <AnimatedMark id={id} /> : <StillMark />}
+        {isAnimated ? <AnimatedMark /> : <StillMark />}
       </MarkLayers>
       {isFull && (
         <g transform={`translate(${WORD_X} ${WORD_Y}) scale(${WORD_SCALE})`} className="fill-fg">
