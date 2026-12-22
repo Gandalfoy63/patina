@@ -95,6 +95,7 @@ Only paths recorded by a scan are served, and only when they still resolve to a 
 | `feed_changed` | | Everyone, when an entry, reaction, comment or review is added or removed. The launcher refetches the feed and reviews |
 | `chat_changed` | `user_id`, `is_new_message` | Both people of a conversation, when a message is sent, read or deleted, or one blocks the other. `user_id` is the other person; `is_new_message` is true for the recipient of a new message |
 | `invite_received` | `invite_id` | The person invited, when a friend invites them to a game. The launcher reads it through `GET /social/invites` |
+| `save_states_changed` | `is_new` | The recipient when a friend sends a save state (`is_new`), and the other person when one is removed. Launchers refetch `GET /save-states` |
 | `remote_installs_changed` | | The person, when one of their remote installs is asked for, moves on or is cancelled. Launchers fetch `GET /remote-installs/queue`; phones refetch `GET /remote-installs` |
 
 A connection that falls behind gets `library_changed` in place of what it missed. Events say nothing a person could not already see through the REST endpoints.
@@ -329,6 +330,17 @@ A shader cache is the emulator's per-game cache folder as a zip, for one emulato
 | PUT | `/api/v1/emulator-configs/{id}` | `NewEmulatorConfig` with the same emulator and serial | `EmulatorConfig` |
 | DELETE | `/api/v1/emulator-configs/{id}` | | 204 |
 | PUT | `/api/v1/emulator-configs/{id}/rating` | `{ "is_positive": true \| false \| null }` | `EmulatorConfig`; `null` takes the rating back |
+
+## Shared save states
+
+A person sends a save state to a friend (`patina_core::save_states`, section 8.16). Only friends send to each other: anyone else, and a friend who is disabled, is not found. Only the sender and the recipient see, download or remove a state. The state is tied to the game (`game_key`), the CRC-32 of the ROM it was made with and the emulator version, so the recipient's launcher warns when its own differ. The file is data only, never opened by the Depot. It counts in the sender's allowance with shader caches (`PATINA_DEPOT_SHARED_UPLOAD_GB`), stops at `storage_full` the same way, and has no size limit of its own. A recipient holds at most 100 states.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| POST | `/api/v1/save-states?recipient_id=&game_key=&title=&rom_crc32=&emulator_id=&emulator_version=[&note=]` | the state file, raw, with `x-patina-blake3`. Title 120 characters, note 200, `rom_crc32` 8 lowercase hex digits | 201 `SharedSaveState`; 404 for anyone but a friend; 409 when the friend has 100 waiting; 422 when the sum does not match or a field is not valid. Counts against the download rate limit. The recipient gets `save_states_changed` with `is_new` |
+| GET | `/api/v1/save-states` | | `SharedSaveState[]` sent or received, newest first, at most 200, with `is_sent_by_me` |
+| GET | `/api/v1/save-states/{id}/file` | | The file, with `Range` support and its sum in `x-patina-blake3`, which the launcher verifies. Counts against the download rate limit |
+| DELETE | `/api/v1/save-states/{id}` | | 204, for the sender or the recipient; the other one gets `save_states_changed` |
 
 ## Controller layouts
 

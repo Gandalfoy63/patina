@@ -70,6 +70,9 @@ pub enum LiveEvent {
         #[ts(type = "number")]
         group_id: i64,
     },
+    /// A friend sent this person a save state, or one of theirs was taken
+    /// back or removed.
+    SaveStatesChanged { is_new: bool },
     /// A remote install of this person was asked for, changed or ended:
     /// launchers fetch their queue, phones refresh progress.
     RemoteInstallsChanged,
