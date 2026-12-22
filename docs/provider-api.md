@@ -136,7 +136,9 @@ People on the same Depot form its **community**; friends are made by request (`d
 | `PUT /social/hidden-games` | `HiddenGameUpdate` (`game_key`, `is_hidden`), at most 2000 hidden | `204` |
 | `PUT /social/presence` | `PresenceReport` (`state`: `online`, `away` or `playing`; `game` only when playing) | `204` |
 | `GET /social/people` | | `People`: `friends` (in game first), `incoming` and `outgoing` requests, `community` |
-| `GET /social/people/{user_id}` | | `PersonProfile`, `404` for an unknown or disabled person |
+| `GET /social/people/{user_id}` | | `PersonProfile`, `404` for an unknown or disabled person. `stats` and `progression` follow the `stats` section |
+| `PUT /social/progression` | `ProgressionSummary` (`level`, which must match `xp` on the curve in `crates/core/src/progression.rs`; `badges` of known ids, each tier once; at most 20 `goals` with a `target` from 1 to 100000 and `starts_at` before `ends_at`) | `204`; replaces the person's last summary |
+| `GET /social/progression/together` | | `TogetherMinutes`: the viewer's minutes in played-together entries, for the launcher's badge |
 | `POST /social/friends/{user_id}` | | `Friendship`: sends a request, or accepts theirs. `422` for oneself, at most 100 waiting requests |
 | `DELETE /social/friends/{user_id}` | | `204`: removes the friendship, cancels or declines a request |
 

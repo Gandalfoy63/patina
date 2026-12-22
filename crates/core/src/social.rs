@@ -183,6 +183,8 @@ pub struct PersonProfile {
     #[ts(type = "number")]
     pub member_since: i64,
     pub stats: Option<ProfileStats>,
+    /// Level, badges and goals, shown with the stats.
+    pub progression: Option<crate::progression::ProgressionSummary>,
 }
 
 /// The viewer's own profile and settings.

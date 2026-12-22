@@ -24,6 +24,7 @@ pub mod netplay;
 pub mod performance;
 pub mod platform;
 pub mod progress;
+pub mod progression;
 pub mod recap;
 pub mod remote;
 pub mod requests;
