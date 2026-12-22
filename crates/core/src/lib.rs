@@ -21,6 +21,7 @@ pub mod lan;
 pub mod manifest;
 pub mod modpacks;
 pub mod netplay;
+pub mod performance;
 pub mod platform;
 pub mod progress;
 pub mod recap;

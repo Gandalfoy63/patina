@@ -72,6 +72,22 @@ pub enum HardwarePreset {
     HighEnd,
 }
 
+impl HardwarePreset {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::SteamDeck => "steam_deck",
+            Self::LowEnd => "low_end",
+            Self::HighEnd => "high_end",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        [Self::SteamDeck, Self::LowEnd, Self::HighEnd]
+            .into_iter()
+            .find(|preset| preset.as_str() == text)
+    }
+}
+
 /// Query of `POST /api/v1/shader-caches`; the body is the cache archive.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ShaderCacheUpload {
