@@ -84,6 +84,8 @@ pub struct ModpackSummary {
     pub comment_count: u32,
     #[ts(type = "number")]
     pub updated_at: i64,
+    /// The viewer wrote it.
+    pub is_mine: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -92,8 +94,6 @@ pub struct Modpack {
     pub summary: ModpackSummary,
     pub mods: Vec<ModpackMod>,
     pub config_files: Vec<ModpackConfigFile>,
-    /// The viewer wrote it.
-    pub is_mine: bool,
 }
 
 /// A thumbs up or down; `None` takes the viewer's rating back.

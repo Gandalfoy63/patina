@@ -294,7 +294,7 @@ Mod profiles people share (`patina_core::modpacks`). Everyone with a client key 
 | --- | --- | --- | --- |
 | GET | `/api/v1/modpacks?game_key=` | | `ModpackSummary[]`, best rated first, at most 100 |
 | POST | `/api/v1/modpacks` | `NewModpack` | 201 `ModpackSummary`; 409 past 50 modpacks per person |
-| GET | `/api/v1/modpacks/{id}` | | `Modpack` (mods, config files, `is_mine`) |
+| GET | `/api/v1/modpacks/{id}` | | `Modpack` (summary, mods, config files) |
 | PUT | `/api/v1/modpacks/{id}` | `NewModpack` | `ModpackSummary`; 403 for anyone but the author |
 | DELETE | `/api/v1/modpacks/{id}` | | 204; 403 for anyone but the author |
 | PUT | `/api/v1/modpacks/{id}/rating` | `{ "is_positive": true \| false \| null }` | `ModpackSummary`; `null` takes the rating back |
@@ -302,7 +302,7 @@ Mod profiles people share (`patina_core::modpacks`). Everyone with a client key 
 | POST | `/api/v1/modpacks/{id}/comments` | `NewComment` | 201; 409 past 200 comments |
 | DELETE | `/api/v1/modpacks/comments/{id}` | | 204; the comment's or the modpack's author only |
 
-Modpacks of disabled people are not found. An invalid modpack or comment is 422.
+Each `ModpackSummary` says `is_mine` for the viewer. Modpacks of disabled people are not found. An invalid modpack or comment is 422.
 
 ## Game invites
 
