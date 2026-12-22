@@ -30,7 +30,7 @@ export function LinkDepot() {
   return (
     <div className="mx-auto flex max-w-md flex-col gap-6 p-6">
       <header className="flex flex-col items-center gap-3 text-center">
-        <Logo size={48} />
+        <Logo size={64} />
         <h1 className="font-semibold text-fg text-xl">{t("link-title")}</h1>
         <p className="text-fg-muted">{t("link-hint")}</p>
       </header>

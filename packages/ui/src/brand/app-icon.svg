@@ -1,10 +1,9 @@
 <!--
-  Placeholder app icon. Replace with the real icon (square, 1024 px viewBox,
-  its own background), then run: pnpm brand:icons
+  The Patina app icon: the cartridge P on a navy tile. Same shapes as
+  brand/geometry.ts. After a change, run: pnpm brand:icons
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <title>Patina</title>
-  <rect x="64" y="64" width="896" height="896" rx="200" fill="#1a1e23"/>
-  <circle cx="512" cy="512" r="268" fill="none" stroke="#3fb5ad" stroke-width="84"/>
-  <circle cx="512" cy="512" r="96" fill="#9fdcd5"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#0f151f"/>
+  <path fill="#65bff4" fill-rule="evenodd" transform="translate(140.8 140.8) scale(2.9)" d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z"/>
 </svg>

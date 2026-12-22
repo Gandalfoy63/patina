@@ -101,6 +101,9 @@
   --color-code-dark: var(--navy-950);
   --color-code-light: var(--navy-50);
 
+  /* The logo's colour: fixed, unlike the accent, which themes and platforms change. */
+  --color-brand: var(--sky-400);
+
   /* Focus rings, the selected state, links and search highlights. */
   --color-accent: var(--accent-400);
   --color-accent-hover: var(--accent-300);
@@ -235,6 +238,7 @@
     --color-fg: var(--navy-950);
     --color-fg-muted: var(--navy-700);
     --color-fg-subtle: var(--navy-600);
+    --color-brand: var(--sky-600);
     --color-accent: var(--accent-700);
     --color-accent-hover: var(--accent-600);
     --color-accent-pressed: var(--accent-800);

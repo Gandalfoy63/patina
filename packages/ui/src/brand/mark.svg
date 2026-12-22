@@ -1,10 +1,9 @@
 <!--
-  Placeholder logo mark. Replace this file with the real Patina mark:
-  square viewBox, transparent background, works at 20 px and at 128 px.
-  The sidebar, onboarding and about screen all read it through <Logo />.
+  The Patina mark: the cartridge P. Same shapes as brand/geometry.ts, for
+  places that need a file (favicons, the website header). In the apps,
+  <Logo /> draws it inline with the theme's colours and its intro.
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 256 256">
   <title>Patina</title>
-  <circle cx="32" cy="32" r="20" fill="none" stroke="#3fb5ad" stroke-width="7"/>
-  <circle cx="32" cy="32" r="7" fill="#9fdcd5"/>
+  <path fill="#65bff4" fill-rule="evenodd" d="M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z"/>
 </svg>
