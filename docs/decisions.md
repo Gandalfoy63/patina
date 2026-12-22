@@ -187,7 +187,6 @@ Decision (owner's choices):
 
 - Phone to PC: through the Depot only. The phone links to the Depot with its own client key, like a launcher. Launchers report themselves and their library drives; the phone asks the Depot to install a Depot game on one of the person's own PCs and drive, the Depot passes it to that launcher over the live events socket (and the launcher also checks on its own), and the launcher reports progress back. A person's devices see only that person's PCs and installs. Without a Depot, a phone cannot pair for now: no launcher runs a network-facing server.
 - Signing: SignPath Foundation's free signing for open-source projects. The owner applies; once approved, the release workflow submits the Windows installer to SignPath and attaches the signed copy. Until then installers stay unsigned and the workflow skips the step.
-- Website: Astro, static, on GitHub Pages, in `apps/website`, with the Patina design tokens and Inter; no React unless a page needs it.
 
 Consequences: remote installs need a linked Depot. The signing step needs the repository variables and secret SignPath gives on approval.
 
@@ -214,15 +213,12 @@ Update, 2026-12-22 (auto-splitting, owner's answer): Patina runs auto-splitters 
 
 Update, 2026-12-22 (IsThereAnyDeal): built from ITAD's OpenAPI file (github.com/IsThereAnyDeal/API, `dist/openapi.yaml`) and its terms (credit IsThereAnyDeal, do not change its data). That file says new app registrations are paused for now, so an owner without a key already cannot turn price history on until ITAD reopens them.
 
-## 2026-12-22: Docker Hub, and the website inside the Depot image
+## 2026-12-22: Docker Hub
 
-Choice (owner's): the Depot image is published on Docker Hub as well as GHCR, and carries the project website.
-Consequences: a Depot's root address shows the website instead of redirecting to the admin UI, which stays at `/admin/`. The site follows the access mode, so a LAN Depot shows it on the LAN only. GitHub Pages becomes a manual option.
-
-Update, 2026-12-22 (owner's): the website and the Depot are separate. The website is one public showcase in its own image; a Depot is private to each owner, and its root address goes to its admin UI.
+Choice (owner's): the Depot image is published on Docker Hub as well as GHCR. The project website is separate and private: neither its code nor its image is published.
 
 ## 2026-12-22: One repository per part
 
 Choice (owner's): `patina` is the home, and the launcher, the companion and the Depot each get a repository. Shared code stays in the home and reaches the parts as the git submodule `shared/`.
-Why a submodule: one pinned revision covers the Rust crates, the UI kit, the website and the docs, builds need no registry, and the Docker build context holds everything.
+Why a submodule: one pinned revision covers the Rust crates, the UI kit and the docs, builds need no registry, and the Docker build context holds everything.
 Consequences: a change to shared code takes two commits (home, then the part's new revision). Parts are versioned and released on their own. The Depot API contract lives in `crates/core` and `docs/provider-api.md` here, so parts on different revisions must stay compatible.

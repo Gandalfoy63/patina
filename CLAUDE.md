@@ -4,11 +4,11 @@ Patina is a desktop game launcher in Rust (Tauri 2, React, TypeScript) that brin
 Patina Depot is its self-hosted companion server (Axum, SQLite, Docker) that hosts a personal game collection plus firmware and runtimes for linked launchers.
 Platforms: Windows, Linux (Arch), Steam Deck. No macOS. UI in English and French. GPL-3.0-only, public repository.
 The full spec is `Patina project rules.md`; section 8 is the product, section 8.18 the milestones.
-Current state: all 15 milestones done (launcher, metadata and emulators, Discover, the Depot, requests with search and download, notifications and updates, other stores, saves, achievements, LAN downloads, Big Picture, Linux session, Steam Deck setup, social core with friends, chat, reviews, invites, netplay, Discord, quotas, delta and self-updates, customization with metadata edits, collections and themes, community section, screenshots, backup, social extended with groups, events, challenges, leaderboards, public profile links, recaps and the Discord bot, the in-game overlay, replay buffer clips, sandboxed WebAssembly plugins, mods from mod.io and Nexus Mods with profiles, emulator mods and cheats, modpacks on the Depot, the Android companion that installs games on your PCs through the Depot, the Astro website, the AUR package and SignPath signing, shared shader caches and emulator settings, performance reports, badges and goals, launch scripts, controller combos, remapping and shared layouts, multiple installed versions, the play picker, quick resume, ROM patches, shaders, native ports, streaming helpers, storage helpers, display and power per game, the quick menu, soundtrack, speedrun timer with sandboxed auto-splitting, screenshot editor, game night, price history, multiplayer filters, series pages and other releases).
+Current state: all 15 milestones done (launcher, metadata and emulators, Discover, the Depot, requests with search and download, notifications and updates, other stores, saves, achievements, LAN downloads, Big Picture, Linux session, Steam Deck setup, social core with friends, chat, reviews, invites, netplay, Discord, quotas, delta and self-updates, customization with metadata edits, collections and themes, community section, screenshots, backup, social extended with groups, events, challenges, leaderboards, public profile links, recaps and the Discord bot, the in-game overlay, replay buffer clips, sandboxed WebAssembly plugins, mods from mod.io and Nexus Mods with profiles, emulator mods and cheats, modpacks on the Depot, the Android companion that installs games on your PCs through the Depot, the AUR package and SignPath signing, shared shader caches and emulator settings, performance reports, badges and goals, launch scripts, controller combos, remapping and shared layouts, multiple installed versions, the play picker, quick resume, ROM patches, shaders, native ports, streaming helpers, storage helpers, display and power per game, the quick menu, soundtrack, speedrun timer with sandboxed auto-splitting, screenshot editor, game night, price history, multiplayer filters, series pages and other releases).
 
 ## Repositories
 
-`patina` is the home: shared crates, UI kit, website, brand, docs and these rules. The parts are `patina-launcher`, `patina-companion` and `patina-depot`; each includes this repository as the submodule `shared/`. A change to shared code is committed and pushed here first, then the part commits the new `shared` revision. Keep dependency versions equal across the four root `Cargo.toml` files.
+`patina` is the home: shared crates, UI kit, brand, docs and these rules. The parts are `patina-launcher`, `patina-companion` and `patina-depot`; each includes this repository as the submodule `shared/`. A change to shared code is committed and pushed here first, then the part commits the new `shared` revision. Keep dependency versions equal across the four root `Cargo.toml` files.
 
 ## Commands
 
@@ -41,7 +41,7 @@ These work in each repository. First clone: `pnpm install` and `git config core.
 
 ## Where things are
 
-- Here: `crates/{core,importers,saves,depot-link}`, `packages/ui`, `apps/website`, `docs/`, `.claude/rules/`.
+- Here: `crates/{core,importers,saves,depot-link}`, `packages/ui`, `docs/`, `.claude/rules/`.
 - `patina-launcher`: `crates/launcher` (Tauri 2 backend), its other crates, `apps/launcher`, installers and the AUR package.
 - `patina-companion`: `crates/mobile`, `apps/mobile`.
 - `patina-depot`: `crates/provider` (binary `patina-depot`), `apps/depot-admin`, the Docker image.

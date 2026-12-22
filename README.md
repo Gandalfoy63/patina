@@ -81,7 +81,6 @@ This repository is their home. It holds the docs and everything the parts share,
 - `crates/core`: types and rules shared by the apps and the Depot API
 - `crates/importers`, `crates/saves`, `crates/depot-link`: library import, save snapshots, and links to a Depot
 - `packages/ui`: design tokens, brand, motion and React components
-- `apps/website`: the project website, with its own Docker image
 - `brand/`: the logo intro as video and GIF
 
 ## Status
@@ -95,7 +94,6 @@ Requirements: Rust (the version in `rust-toolchain.toml` installs itself through
 ```sh
 pnpm install
 git config core.hooksPath .githooks   # gitleaks pre-commit hook
-pnpm --filter @patina/website dev     # the website
 ```
 
 ## Checks
