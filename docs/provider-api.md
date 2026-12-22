@@ -342,6 +342,15 @@ A person sends a save state to a friend (`patina_core::save_states`, section 8.1
 | GET | `/api/v1/save-states/{id}/file` | | The file, with `Range` support and its sum in `x-patina-blake3`, which the launcher verifies. Counts against the download rate limit |
 | DELETE | `/api/v1/save-states/{id}` | | 204, for the sender or the recipient; the other one gets `save_states_changed` |
 
+## Box art, scans and manuals
+
+Artwork from ScreenScraper for a ROM the launcher has (`patina_core::scans`, section 8.16). The owner sets a ScreenScraper developer id and password and their own account in the Depot config (`PATINA_DEPOT_SCREENSCRAPER_*`); without all four the lookup answers `not_configured`. The Depot makes every ScreenScraper request, one at a time, and never sends the account values to launchers: media URLs are stored without them and only ScreenScraper's HTTPS hosts are fetched. Answers are kept 90 days (7 for an unknown file), so a game file costs one ScreenScraper request.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/scans?platform=&rom_crc32=&size_bytes=&file_name=[&serial=]` | | `ScanLookup`, tagged by `state`: `not_configured`, `not_found`, `unavailable` with a `reason` (`quota_reached`, `closed`, `refused`), or `found` with the `title` and `media` (`ScanMedia`: `id`, `kind`, `region`, `format` `png`, `jpg` or `pdf`). 422 for a platform without ROMs, a CRC-32 that is not 8 lowercase hex digits, or a file name with a path or control characters. Counts against the download rate limit |
+| GET | `/api/v1/scans/media/{id}/file` | | The image or PDF manual, with `Range` support, its content type and its sum in `x-patina-blake3`, which the launcher verifies. The Depot fetches it from ScreenScraper the first time and checks it starts like its format. 404 when ScreenScraper has no such file; 409 when ScreenScraper is not answering; `storage_full` when the disk is low. Counts against the download rate limit |
+
 ## Controller layouts
 
 People share a game's remapping per kind of controller (`patina_core::controller`, section 8.14). Everyone with a key reads and rates them; only the author changes or removes theirs. A layout is data only: buttons, keys from a fixed list, mouse buttons and action set switches, checked by `ControllerLayout::problem` before it is stored.
