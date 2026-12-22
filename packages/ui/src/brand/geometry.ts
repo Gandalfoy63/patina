@@ -8,6 +8,9 @@ export const CARTRIDGE = "M56 24 H168 L200 56 V200 H184 V232 H72 V200 H56 Z";
 export const LETTER_P =
   "M86 64 H134 A36 36 0 0 1 134 136 H114 V176 H86 Z M114 92 H134 A8 8 0 0 1 134 108 H114 Z";
 
+/** A block behind the P, well inside the cartridge so it never shows at the edge. */
+export const CARTRIDGE_INSIDE = "M74 52 H182 V188 H74 Z";
+
 /**
  * The rest of the name, drawn in the P's style: the cartridge's P is the
  * first letter. Baseline 176, x-height 104, stroke 20.

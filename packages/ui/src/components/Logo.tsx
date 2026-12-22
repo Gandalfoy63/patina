@@ -1,6 +1,7 @@
 import { type CSSProperties, useId, useState } from "react";
 import {
   CARTRIDGE,
+  CARTRIDGE_INSIDE,
   FULL_VIEWBOX,
   LETTER_P,
   LETTERS,
@@ -14,8 +15,6 @@ import { cx } from "../cx";
 import "../brand/logo.css";
 
 const PRODUCT_NAME = "Patina";
-/** Far enough for the P's flight path and streaks, which start off the mark. */
-const MASK_BOUNDS = { x: -640, y: -320, width: 1280, height: 896 };
 
 type LogoProps = {
   /** `full` is the cartridge P followed by "atina"; `mark` is the cartridge alone. */
@@ -26,6 +25,8 @@ type LogoProps = {
   isAnimated?: boolean;
   /** Sinks "atina" into the baseline, leaving the mark alone; false raises it again. */
   isWordHidden?: boolean;
+  /** Fills the P with the canvas colour, for a logo that passes over pictures. */
+  isLetterFilled?: boolean;
   className?: string;
 };
 
@@ -39,6 +40,7 @@ export function Logo({
   size = 24,
   isAnimated = true,
   isWordHidden = false,
+  isLetterFilled = false,
   className,
 }: LogoProps) {
   // React's ids hold characters that break url(#…) references in some engines.
@@ -63,41 +65,37 @@ export function Logo({
       overflow="visible"
       className={cx("shrink-0", isAnimated && "patina-logo-intro cursor-pointer", className)}
     >
-      {isAnimated ? <AnimatedMark id={id} /> : <StillMark />}
+      {isAnimated ? (
+        <AnimatedMark isLetterFilled={isLetterFilled} />
+      ) : (
+        <StillMark isLetterFilled={isLetterFilled} />
+      )}
       {isFull && <Word id={id} isHidden={isWordHidden} />}
     </svg>
   );
 }
 
-export function StillMark() {
-  return <path className="fill-brand" fillRule="evenodd" d={`${CARTRIDGE} ${LETTER_P}`} />;
+type MarkProps = Pick<LogoProps, "isLetterFilled">;
+
+export function StillMark({ isLetterFilled = false }: MarkProps) {
+  return (
+    <>
+      {isLetterFilled && <path className="fill-canvas" d={CARTRIDGE_INSIDE} />}
+      <path className="fill-brand" fillRule="evenodd" d={`${CARTRIDGE} ${LETTER_P}`} />
+    </>
+  );
 }
 
 /**
- * The P flies in from the left. One flying P is drawn twice: as a hole in
- * the cartridge where it is inside, and solid, with its streaks, where it
- * is still outside. Only the cartridge takes the knock, so it tips around
- * its own bottom edge.
+ * The P flies in from the left, behind the cartridge and in its colour, so
+ * it vanishes into it. On the hit, a cartridge with the P cut out takes the
+ * place of the solid one. No masks: WebKit draws a moving one with rough
+ * edges, and what it cuts does not follow the cartridge's knock.
  */
-export function AnimatedMark({ id }: { id: string }) {
-  const holeId = `${id}-hole`;
-  const outsideId = `${id}-outside`;
+export function AnimatedMark({ isLetterFilled }: MarkProps) {
   return (
     <>
-      <defs>
-        <mask id={holeId} maskUnits="userSpaceOnUse" {...MASK_BOUNDS}>
-          <rect {...MASK_BOUNDS} fill="white" />
-          <path className="patina-logo-fly" fillRule="evenodd" d={LETTER_P} fill="black" />
-        </mask>
-        <mask id={outsideId} maskUnits="userSpaceOnUse" {...MASK_BOUNDS}>
-          <rect {...MASK_BOUNDS} fill="white" />
-          <path d={CARTRIDGE} fill="black" />
-        </mask>
-      </defs>
-      <g className="patina-logo-knock">
-        <path className="patina-logo-shell fill-brand" d={CARTRIDGE} mask={`url(#${holeId})`} />
-      </g>
-      <g mask={`url(#${outsideId})`}>
+      <g className="patina-logo-recoil">
         <g className="patina-logo-fly fill-brand">
           <g className="patina-logo-streaks">
             {STREAKS.map((streak) => (
@@ -112,7 +110,13 @@ export function AnimatedMark({ id }: { id: string }) {
               />
             ))}
           </g>
-          <path fillRule="evenodd" d={LETTER_P} />
+          <path className="patina-logo-until-hit" fillRule="evenodd" d={LETTER_P} />
+        </g>
+      </g>
+      <g className="patina-logo-knock">
+        <g className="patina-logo-shell">
+          <StillMark isLetterFilled={isLetterFilled} />
+          <path className="patina-logo-until-hit fill-brand" d={CARTRIDGE} />
         </g>
       </g>
     </>

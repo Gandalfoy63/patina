@@ -15,6 +15,17 @@
   transform-origin: 100% 50%;
   animation: patina-logo-streak 560ms linear 240ms both;
 }
+/* The solid cartridge and the flying P, up to the hit. */
+.patina-logo-until-hit {
+  opacity: 0;
+}
+.patina-logo-intro .patina-logo-until-hit {
+  animation: patina-logo-until-hit 1ms linear 640ms both;
+}
+/* The streaks stay tucked under the cartridge's edge while it is knocked away. */
+.patina-logo-intro .patina-logo-recoil {
+  animation: patina-logo-recoil 560ms var(--ease-standard) 640ms both;
+}
 .patina-logo-intro .patina-logo-knock {
   transform-box: fill-box;
   transform-origin: 50% 100%;
@@ -89,6 +100,32 @@
   to {
     transform: scaleX(0);
     opacity: 0;
+  }
+}
+@keyframes patina-logo-until-hit {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+/* The knock below, as far as the cartridge's left edge moves with its tilt. */
+@keyframes patina-logo-recoil {
+  from {
+    transform: translateX(0);
+  }
+  16% {
+    transform: translateX(31px);
+  }
+  44% {
+    transform: translateX(-9px);
+  }
+  70% {
+    transform: translateX(3px);
+  }
+  to {
+    transform: translateX(0);
   }
 }
 /* Knockback: shoved right and tipped, one rebound, then settled. */

@@ -82,7 +82,7 @@ export function CartridgeMark({
         className={cx("block", intro.isShown && "patina-logo-intro")}
       >
         <MarkLayers id={id} form={form}>
-          {intro.isShown ? <AnimatedMark key={intro.playCount} id={id} /> : <StillMark />}
+          {intro.isShown ? <AnimatedMark key={intro.playCount} /> : <StillMark />}
         </MarkLayers>
       </svg>
     </span>
