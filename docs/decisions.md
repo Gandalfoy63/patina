@@ -218,3 +218,9 @@ Update, 2026-12-22 (IsThereAnyDeal): built from ITAD's OpenAPI file (github.com/
 
 Choice (owner's): the Depot image is published on Docker Hub as well as GHCR, and carries the project website.
 Consequences: a Depot's root address shows the website instead of redirecting to the admin UI, which stays at `/admin/`. The site follows the access mode, so a LAN Depot shows it on the LAN only. GitHub Pages becomes a manual option.
+
+## 2026-12-22: One repository per part
+
+Choice (owner's): `patina` is the home, and the launcher, the companion and the Depot each get a repository. Shared code stays in the home and reaches the parts as the git submodule `shared/`.
+Why a submodule: one pinned revision covers the Rust crates, the UI kit, the website and the docs, builds need no registry, and the Docker build context holds everything.
+Consequences: a change to shared code takes two commits (home, then the part's new revision). Parts are versioned and released on their own. The Depot API contract lives in `crates/core` and `docs/provider-api.md` here, so parts on different revisions must stay compatible.

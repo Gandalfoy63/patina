@@ -2,6 +2,10 @@
 
 Patina has two programs: the **launcher**, a Tauri 2 desktop app on each player's machine, and **Patina Depot**, an optional self-hosted server. They share their wire types through `crates/core`.
 
+## Repositories
+
+`patina` (this repository) is the home and holds what the parts share. `patina-launcher`, `patina-companion` and `patina-depot` each hold one app and include this repository as the submodule `shared/`. Paths below that are not in this repository are in the part that owns them: `crates/launcher`, the launcher's other crates and `apps/launcher` in `patina-launcher`, `crates/mobile` and `apps/mobile` in `patina-companion`, `crates/provider` and `apps/depot-admin` in `patina-depot`. Each part generates its own `packages/bindings` from the crates it builds.
+
 ## Crates and apps
 
 | Path | Owns | Status |

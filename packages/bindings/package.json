@@ -1,8 +1,0 @@
-{
-  "name": "@patina/bindings",
-  "private": true,
-  "type": "module",
-  "exports": {
-    "./*": "./src/*.ts"
-  }
-}
