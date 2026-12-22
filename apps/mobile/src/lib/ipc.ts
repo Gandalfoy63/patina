@@ -35,6 +35,7 @@ export const api = {
   unlinkDepot: () => call<void>("unlink_depot"),
   listGames: () => call<DepotGame[]>("list_games"),
   listDevices: () => call<Device[]>("list_devices"),
+  wakeDevice: (keyId: number) => call<void>("wake_device", { keyId }),
   listRemoteInstalls: () => call<RemoteInstall[]>("list_remote_installs"),
   queueRemoteInstall: (request: NewRemoteInstall) =>
     call<RemoteInstall>("queue_remote_install", { request }),

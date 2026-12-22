@@ -11,7 +11,15 @@ import {
   useI18n,
 } from "@patina/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronRight, CircleAlert, Download, Gamepad2, Monitor, Search } from "lucide-react";
+import {
+  ChevronRight,
+  CircleAlert,
+  Download,
+  Gamepad2,
+  Monitor,
+  Power,
+  Search,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { describeError, QueryError } from "../ErrorMessage";
@@ -179,6 +187,7 @@ function InstallForm({ game, onDone }: { game: DepotGame; onDone: () => void }) 
           />
         )}
       </Field>
+      {device.can_wake && <WakeButton keyId={device.key_id} />}
       {device.drives.length === 0 ? (
         <p className="text-fg-muted">{t("install-no-drive")}</p>
       ) : (
@@ -221,5 +230,34 @@ function InstallForm({ game, onDone }: { game: DepotGame; onDone: () => void }) 
         {t("install-action")}
       </Button>
     </form>
+  );
+}
+
+/** The Depot wakes the PC, so the install can start now. */
+function WakeButton({ keyId }: { keyId: number }) {
+  const { t } = useI18n();
+  const wake = useMutation({ mutationFn: () => api.wakeDevice(keyId) });
+  return (
+    <div className="flex flex-col gap-2">
+      <Button
+        type="button"
+        variant="secondary"
+        icon={Power}
+        isLoading={wake.isPending}
+        onClick={() => wake.mutate()}
+      >
+        {t("install-wake")}
+      </Button>
+      {wake.isSuccess && (
+        <p role="status" className="text-fg-muted text-sm">
+          {t("install-wake-sent")}
+        </p>
+      )}
+      {wake.isError && (
+        <p role="alert" className="text-danger">
+          {describeError(t, wake.error)}
+        </p>
+      )}
+    </div>
   );
 }

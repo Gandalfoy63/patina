@@ -58,6 +58,9 @@ pub struct DeviceReport {
     pub name: String,
     pub platform: DevicePlatform,
     pub drives: Vec<DriveReport>,
+    /// Wired and wireless adapters, `aa:bb:cc:dd:ee:ff`, for Wake-on-LAN.
+    #[serde(default)]
+    pub mac_addresses: Vec<String>,
 }
 
 /// One of the person's PCs: a client key whose launcher reported itself.
@@ -75,6 +78,9 @@ pub struct Device {
     pub reported_at: i64,
     /// The device asking.
     pub is_this_device: bool,
+    /// The Depot sends Wake-on-LAN and knows this PC's adapters.
+    #[serde(default)]
+    pub can_wake: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -185,6 +191,42 @@ fn is_valid_drive_id(id: &str) -> bool {
             .all(|character| character.is_ascii_alphanumeric() || matches!(character, '-' | '_'))
 }
 
+/// The most adapters a launcher reports.
+pub const MAX_MAC_ADDRESSES: usize = 4;
+const MAC_BYTES: usize = 6;
+const MAGIC_PACKET_REPEATS: usize = 16;
+pub const MAGIC_PACKET_BYTES: usize = MAC_BYTES + MAC_BYTES * MAGIC_PACKET_REPEATS;
+
+/// `aa:bb:cc:dd:ee:ff`, lowercase, not all zeros and not broadcast.
+pub fn parse_mac(text: &str) -> Option<[u8; MAC_BYTES]> {
+    let parts: Vec<&str> = text.split(':').collect();
+    if parts.len() != MAC_BYTES {
+        return None;
+    }
+    let mut mac = [0_u8; MAC_BYTES];
+    for (byte, part) in mac.iter_mut().zip(parts) {
+        let is_hex = part.len() == 2
+            && part
+                .chars()
+                .all(|character| character.is_ascii_digit() || ('a'..='f').contains(&character));
+        if !is_hex {
+            return None;
+        }
+        *byte = u8::from_str_radix(part, 16).ok()?;
+    }
+    let is_usable = mac != [0; MAC_BYTES] && mac != [0xFF; MAC_BYTES];
+    is_usable.then_some(mac)
+}
+
+/// Six 0xFF bytes, then the address sixteen times.
+pub fn magic_packet(mac: [u8; MAC_BYTES]) -> [u8; MAGIC_PACKET_BYTES] {
+    let mut packet = [0xFF_u8; MAGIC_PACKET_BYTES];
+    for repeat in packet[MAC_BYTES..].as_chunks_mut::<MAC_BYTES>().0 {
+        *repeat = mac;
+    }
+    packet
+}
+
 pub fn is_valid_device_report(report: &DeviceReport) -> bool {
     let mut ids: Vec<&str> = report
         .drives
@@ -200,6 +242,11 @@ pub fn is_valid_device_report(report: &DeviceReport) -> bool {
                 && is_plain_text(&drive.label, MAX_DRIVE_LABEL_CHARACTERS)
                 && drive.free_bytes >= 0
         })
+        && report.mac_addresses.len() <= MAX_MAC_ADDRESSES
+        && report
+            .mac_addresses
+            .iter()
+            .all(|mac| parse_mac(mac).is_some())
 }
 
 pub fn is_valid_update(update: &RemoteInstallUpdate) -> bool {
@@ -224,7 +271,23 @@ mod tests {
                 label: "Games (D:)".to_owned(),
                 free_bytes: 500,
             }],
+            mac_addresses: vec!["0a:1b:2c:3d:4e:5f".to_owned()],
         }
+    }
+
+    #[test]
+    fn magic_packets_repeat_the_address() {
+        let mac = parse_mac("0a:1b:2c:3d:4e:5f").unwrap();
+        let packet = magic_packet(mac);
+        assert_eq!(&packet[..6], &[0xFF; 6]);
+        assert!(packet[6..].chunks(6).all(|chunk| chunk == mac));
+        assert!(parse_mac("0A:1B:2C:3D:4E:5F").is_none(), "lowercase only");
+        assert!(parse_mac("00:00:00:00:00:00").is_none());
+        assert!(parse_mac("ff:ff:ff:ff:ff:ff").is_none());
+        assert!(parse_mac("0a:1b:2c:3d:4e").is_none());
+        let mut too_many = report();
+        too_many.mac_addresses = vec!["0a:1b:2c:3d:4e:5f".to_owned(); 5];
+        assert!(!is_valid_device_report(&too_many));
     }
 
     #[test]

@@ -177,6 +177,15 @@ async fn list_devices(
 }
 
 #[tauri::command]
+async fn wake_device(
+    app: tauri::AppHandle,
+    state: State<'_, MobileState>,
+    key_id: i64,
+) -> MobileResult<()> {
+    client(&app, &state)?.wake_device(key_id).await
+}
+
+#[tauri::command]
 async fn list_remote_installs(
     app: tauri::AppHandle,
     state: State<'_, MobileState>,
@@ -216,6 +225,7 @@ pub fn run() {
             unlink_depot,
             list_games,
             list_devices,
+            wake_device,
             list_remote_installs,
             queue_remote_install,
             cancel_remote_install,

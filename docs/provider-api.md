@@ -369,9 +369,10 @@ A person's devices (a phone, another PC) queue installs of Depot games on that p
 
 | Method | Path | Body | Returns |
 | --- | --- | --- | --- |
-| PUT | `/api/v1/devices/me` | `DeviceReport` (`name`, `platform` `windows`, `linux` or `steam_deck`, at most 16 `drives` with a launcher-chosen `id`, a `label` that is never a full path, and `free_bytes`) | 204 |
+| PUT | `/api/v1/devices/me` | `DeviceReport` (`name`, `platform` `windows`, `linux` or `steam_deck`, at most 16 `drives` with a launcher-chosen `id`, a `label` that is never a full path, and `free_bytes`, and at most 4 `mac_addresses` as lowercase `aa:bb:cc:dd:ee:ff`, for Wake-on-LAN) | 204 |
 | DELETE | `/api/v1/devices/me` | | 204: this launcher no longer offers itself |
-| GET | `/api/v1/devices` | | `Device[]`: the person's PCs with keys still valid, `last_seen_at` from the key, `is_this_device` |
+| GET | `/api/v1/devices` | | `Device[]`: the person's PCs with keys still valid, `last_seen_at` from the key, `is_this_device`, and `can_wake` when the Depot sends Wake-on-LAN and the PC reported an adapter. MAC addresses are never returned |
+| POST | `/api/v1/devices/{key_id}/wake` | | 202 once a magic packet per reported adapter went to UDP port 9 of `PATINA_DEPOT_WAKE_ON_LAN_BROADCAST`. Only the person's own PCs: anyone else's is 404. 409 when `PATINA_DEPOT_WAKE_ON_LAN` is not `true` or the PC reported no adapter. Counts against the download rate limit |
 | POST | `/api/v1/remote-installs` | `NewRemoteInstall` (`device_key_id`, `game_id` the family id, `drive_id`) | 201 `RemoteInstall` with the newest build's title and size; 404 for a PC or game the person cannot see; 422 for an unknown drive; 409 when that PC already installs the game or 50 installs are waiting |
 | GET | `/api/v1/remote-installs` | | `RemoteInstall[]`, newest first, at most 100 kept |
 | GET | `/api/v1/remote-installs/queue` | | This PC's queued and downloading installs |

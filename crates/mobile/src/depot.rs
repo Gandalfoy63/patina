@@ -72,6 +72,17 @@ impl DepotClient {
         self.get("/devices").await
     }
 
+    /// Asks the Depot to send Wake-on-LAN to one of this person's PCs.
+    pub async fn wake_device(&self, key_id: i64) -> MobileResult<()> {
+        let response = self
+            .http
+            .post(format!("{}/devices/{key_id}/wake", self.base))
+            .bearer_auth(&self.key)
+            .send()
+            .await?;
+        Self::check(response).await.map(|_| ())
+    }
+
     pub async fn remote_installs(&self) -> MobileResult<Vec<RemoteInstall>> {
         self.get("/remote-installs").await
     }

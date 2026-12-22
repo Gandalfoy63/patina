@@ -41,6 +41,8 @@ install-no-pc-hint = Open Patina on a PC linked to the same Depot with your acco
 install-no-drive = This PC has no game folder yet. Add one in Patina on that PC.
 install-too-small = This drive does not have enough free space for the game.
 install-hint = The PC starts the download the next time Patina is open on it.
+install-wake = Wake this PC
+install-wake-sent = Wake signal sent. The PC may take a minute to start.
 install-action = Install
 
 installs-title = Installs

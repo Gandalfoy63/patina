@@ -41,6 +41,8 @@ install-no-pc-hint = Ouvrez Patina sur un PC relié au même Depot avec votre co
 install-no-drive = Ce PC n'a pas encore de dossier de jeux. Ajoutez-en un dans Patina sur ce PC.
 install-too-small = Ce disque n'a pas assez d'espace libre pour le jeu.
 install-hint = Le PC lance le téléchargement la prochaine fois que Patina y est ouvert.
+install-wake = Allumer ce PC
+install-wake-sent = Signal de réveil envoyé. Le PC peut mettre une minute à démarrer.
 install-action = Installer
 
 installs-title = Installations
