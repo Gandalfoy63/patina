@@ -12,6 +12,7 @@ patina-core.workspace = true
 
 crc32fast.workspace = true
 dirs.workspace = true
+flate2.workspace = true
 quick-xml.workspace = true
 rusqlite.workspace = true
 serde.workspace = true
@@ -20,6 +21,7 @@ sha2.workspace = true
 sevenz-rust2.workspace = true
 md-5.workspace = true
 sha1.workspace = true
+tar.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 walkdir.workspace = true

@@ -1,4 +1,4 @@
-//! Safe extraction of zip and 7z archives: no absolute paths, no `..`, no
+//! Safe extraction of zip, 7z and tar.gz archives: no absolute paths, no `..`, no
 //! links, nothing written outside the target folder, and a cap on the
 //! unpacked size so an archive bomb cannot fill the disk. Shared by emulator
 //! installs in the launcher and game imports on the Depot.
@@ -37,10 +37,11 @@ fn io_error(path: &Path) -> impl FnOnce(std::io::Error) -> ArchiveError {
 pub enum ArchiveKind {
     Zip,
     SevenZip,
+    TarGz,
 }
 
 impl ArchiveKind {
-    /// By extension, case-insensitive.
+    /// Zip or 7z by extension, case-insensitive: what Depot imports take.
     pub fn of(path: &Path) -> Option<Self> {
         let extension = path.extension()?.to_str()?.to_ascii_lowercase();
         match extension.as_str() {
@@ -48,6 +49,15 @@ impl ArchiveKind {
             "7z" => Some(Self::SevenZip),
             _ => None,
         }
+    }
+
+    /// Also tar.gz, for programs the launcher downloads.
+    pub fn of_download(path: &Path) -> Option<Self> {
+        let name = path.file_name()?.to_str()?.to_ascii_lowercase();
+        if name.ends_with(".tar.gz") || name.ends_with(".tgz") {
+            return Some(Self::TarGz);
+        }
+        Self::of(path)
     }
 }
 
@@ -81,7 +91,51 @@ pub fn unpack(kind: ArchiveKind, archive_path: &Path, target: &Path, max_bytes: 
     match kind {
         ArchiveKind::Zip => unpack_zip(archive_path, target, max_bytes),
         ArchiveKind::SevenZip => unpack_7z(archive_path, target, max_bytes),
+        ArchiveKind::TarGz => unpack_tar_gz(archive_path, target, max_bytes),
     }
+}
+
+/// Links of any kind are refused: a tar link can point anywhere.
+pub fn unpack_tar_gz(archive_path: &Path, target: &Path, max_bytes: u64) -> Result<()> {
+    let file = File::open(archive_path).map_err(io_error(archive_path))?;
+    let mut archive = tar::Archive::new(flate2::read::GzDecoder::new(file));
+    let unreadable = |error: std::io::Error| ArchiveError::Unreadable(error.to_string());
+    let mut budget = max_bytes;
+    for entry in archive.entries().map_err(unreadable)? {
+        let mut entry = entry.map_err(unreadable)?;
+        let kind = entry.header().entry_type();
+        let name = entry
+            .path()
+            .map_err(unreadable)?
+            .to_string_lossy()
+            .into_owned();
+        if kind.is_symlink() || kind.is_hard_link() {
+            return Err(ArchiveError::UnsafeEntry(name));
+        }
+        // `./` alone names the archive root.
+        if kind.is_dir()
+            && Path::new(&name)
+                .components()
+                .all(|part| part == Component::CurDir)
+        {
+            continue;
+        }
+        let relative = safe_relative_path(&name)?;
+        let destination = target.join(&relative);
+        if kind.is_dir() {
+            std::fs::create_dir_all(&destination).map_err(io_error(&destination))?;
+            continue;
+        }
+        if !kind.is_file() {
+            continue;
+        }
+        let is_executable = entry.header().mode().is_ok_and(|mode| mode & 0o111 != 0);
+        write_entry(&mut entry, &destination, &mut budget)?;
+        if is_executable {
+            mark_executable(&destination)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn unpack_zip(archive_path: &Path, target: &Path, max_bytes: u64) -> Result<()> {
@@ -209,6 +263,60 @@ mod tests {
             writer.write_all(data).unwrap();
         }
         writer.finish().unwrap();
+    }
+
+    fn write_tar_gz(
+        path: &Path,
+        build: impl FnOnce(&mut tar::Builder<flate2::write::GzEncoder<File>>),
+    ) {
+        let encoder =
+            flate2::write::GzEncoder::new(File::create(path).unwrap(), flate2::Compression::fast());
+        let mut builder = tar::Builder::new(encoder);
+        build(&mut builder);
+        builder.into_inner().unwrap().finish().unwrap();
+    }
+
+    fn file_header(size: usize, mode: u32) -> tar::Header {
+        let mut header = tar::Header::new_gnu();
+        header.set_size(size as u64);
+        header.set_mode(mode);
+        header.set_entry_type(tar::EntryType::Regular);
+        header
+    }
+
+    #[test]
+    fn tar_gz_unpacks_files_and_refuses_links_and_bombs() {
+        let folder = tempfile::tempdir().unwrap();
+        let archive = folder.path().join("port.tar.gz");
+        write_tar_gz(&archive, |builder| {
+            let data = b"#!/bin/sh\n";
+            let mut header = file_header(data.len(), 0o755);
+            builder
+                .append_data(&mut header, "pd/pd.x86_64", &data[..])
+                .unwrap();
+        });
+        assert_eq!(ArchiveKind::of_download(&archive), Some(ArchiveKind::TarGz));
+        assert_eq!(ArchiveKind::of(&archive), None);
+        let target = folder.path().join("out");
+        std::fs::create_dir_all(&target).unwrap();
+        unpack(ArchiveKind::TarGz, &archive, &target, LIMIT).unwrap();
+        assert!(target.join("pd/pd.x86_64").is_file());
+        assert!(matches!(
+            unpack_tar_gz(&archive, &target, 2),
+            Err(ArchiveError::TooLarge)
+        ));
+
+        let linked = folder.path().join("linked.tar.gz");
+        write_tar_gz(&linked, |builder| {
+            let mut header = tar::Header::new_gnu();
+            header.set_entry_type(tar::EntryType::Symlink);
+            header.set_size(0);
+            builder.append_link(&mut header, "escape", "/etc").unwrap();
+        });
+        assert!(matches!(
+            unpack_tar_gz(&linked, &target, LIMIT),
+            Err(ArchiveError::UnsafeEntry(_))
+        ));
     }
 
     #[test]
