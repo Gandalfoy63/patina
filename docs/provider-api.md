@@ -286,6 +286,24 @@ A read-only web page of a person's profile, off by default, shared by a secret l
 | `GET /p/{token}` (no key) | | `200` HTML in English or French from `Accept-Language`: the name and member date, the status and bio when the profile section is set to `community`, and playtime, games played, games beaten and recent games when stats are. Never presence, chat or hidden games. No scripts, no cookies, `Cache-Control: no-store`, `noindex`. `404` for an unknown or malformed token. `429` past 120 views in 15 minutes from one address, found or not |
 | `GET /p/style.css` (no key) | | The page's stylesheet, built from the raw scales in `packages/ui/src/tokens.css` |
 
+## Modpacks
+
+Mod profiles people share (`patina_core::modpacks`). Everyone with a client key reads them, as with reviews; only the author changes or deletes one. A modpack lists mods by source (`modio` with the mod.io game id, or `nexus` with the Nexus domain), mod id, optional file id, name, version and whether it is on, in load order, plus text config files relative to the game folder (no `..`, absolute paths or backslashes; at most 50 files, 256 KiB each, 2 MiB in all). The Depot never stores mod files: each launcher downloads them from the source.
+
+| Method | Path | Body | Returns |
+| --- | --- | --- | --- |
+| GET | `/api/v1/modpacks?game_key=` | | `ModpackSummary[]`, best rated first, at most 100 |
+| POST | `/api/v1/modpacks` | `NewModpack` | 201 `ModpackSummary`; 409 past 50 modpacks per person |
+| GET | `/api/v1/modpacks/{id}` | | `Modpack` (mods, config files, `is_mine`) |
+| PUT | `/api/v1/modpacks/{id}` | `NewModpack` | `ModpackSummary`; 403 for anyone but the author |
+| DELETE | `/api/v1/modpacks/{id}` | | 204; 403 for anyone but the author |
+| PUT | `/api/v1/modpacks/{id}/rating` | `{ "is_positive": true \| false \| null }` | `ModpackSummary`; `null` takes the rating back |
+| GET | `/api/v1/modpacks/{id}/comments` | | `Comment[]`, oldest first, at most 200 |
+| POST | `/api/v1/modpacks/{id}/comments` | `NewComment` | 201; 409 past 200 comments |
+| DELETE | `/api/v1/modpacks/comments/{id}` | | 204; the comment's or the modpack's author only |
+
+Modpacks of disabled people are not found. An invalid modpack or comment is 422.
+
 ## Game invites
 
 A person invites up to 8 friends to a game, optionally with where they host netplay. The Depot only passes the invite: the game goes straight between the two computers, on their network or a VPN. Types are in `crates/core/src/netplay.rs`. An invite waits 30 minutes.

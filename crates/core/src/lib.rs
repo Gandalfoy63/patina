@@ -18,6 +18,7 @@ pub mod game;
 pub mod groups;
 pub mod lan;
 pub mod manifest;
+pub mod modpacks;
 pub mod netplay;
 pub mod platform;
 pub mod progress;
