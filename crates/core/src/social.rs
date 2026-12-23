@@ -133,6 +133,11 @@ pub struct Person {
     pub id: i64,
     pub username: String,
     pub display_name: String,
+    /// Changes with the picture `GET /social/people/{id}/avatar` serves;
+    /// empty without one.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub avatar_changed_at: Option<i64>,
     pub friendship: Friendship,
     pub presence: Option<Presence>,
     /// Empty when the profile section is hidden from the viewer.
@@ -191,9 +196,50 @@ pub struct PersonProfile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct MyProfile {
+    /// The RetroAchievements username this person gave.
+    #[serde(default)]
+    pub retro_user: Option<String>,
     pub profile: PersonProfile,
     pub privacy: PrivacySettings,
     pub hidden_games: Vec<String>,
+}
+
+/// Largest profile picture, in bytes. Clients make it small before sending.
+pub const MAX_AVATAR_BYTES: usize = 256 * 1024;
+
+/// `PUT /social/me/retroachievements`. Empty to stop sharing.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RetroUserUpdate {
+    pub user: Option<String>,
+}
+
+/// `GET /social/people/{id}/retroachievements`, read from
+/// RetroAchievements with the Depot's key. Emulators submit the unlocks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RetroProfile {
+    pub user: String,
+    /// Hardcore points.
+    #[ts(type = "number")]
+    pub points: i64,
+    #[ts(type = "number")]
+    pub softcore_points: i64,
+    /// Unlocks of the last 30 days, newest first.
+    pub recent: Vec<RetroUnlock>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RetroUnlock {
+    pub title: String,
+    pub description: String,
+    pub game_title: String,
+    pub console: String,
+    pub points: u32,
+    pub is_hardcore: bool,
+    /// As RetroAchievements writes it: `2026-12-23 14:05:00`, UTC.
+    pub unlocked_at: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

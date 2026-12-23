@@ -142,6 +142,11 @@ People on the same Depot form its **community**; friends are made by request (`d
 | `PUT /social/presence` | `PresenceReport` (`state`: `online`, `away` or `playing`; `game` only when playing) | `204` |
 | `GET /social/people` | | `People`: `friends` (in game first), `incoming` and `outgoing` requests, `community` |
 | `GET /social/people/{user_id}` | | `PersonProfile`, `404` for an unknown or disabled person. `stats` and `progression` follow the `stats` section |
+| `PUT /social/me/avatar` | The picture: JPEG, PNG or WebP, up to 256 KB | `204`. `422` for another type, `413` when larger |
+| `DELETE /social/me/avatar` | | `204` |
+| `GET /social/people/{user_id}/avatar` | | The picture, for those who may see the profile section; else `404`. `Person.avatar_changed_at` changes with it |
+| `PUT /social/me/retroachievements` | `RetroUserUpdate` (`user`, empty to stop sharing) | `204`. `422` for a name RetroAchievements does not know. No password or key: emulators submit the unlocks |
+| `GET /social/people/{user_id}/retroachievements` | | `RetroProfile` or `null`: points and the unlocks of the last 30 days, read with the Depot's key, for those who may see the stats section |
 | `PUT /social/progression` | `ProgressionSummary` (`level`, which must match `xp` on the curve in `crates/core/src/progression.rs`; `badges` of known ids, each tier once; at most 20 `goals` with a `target` from 1 to 100000 and `starts_at` before `ends_at`) | `204`; replaces the person's last summary |
 | `GET /social/progression/together` | | `TogetherMinutes`: the viewer's minutes in played-together entries, for the launcher's badge |
 | `POST /social/friends/{user_id}` | | `Friendship`: sends a request, or accepts theirs. `422` for oneself, at most 100 waiting requests |
@@ -156,7 +161,7 @@ The feed is stored once and built for each viewer on every read, so a later priv
 
 | Endpoint | Body | Response |
 | --- | --- | --- |
-| `GET /social/feed?before_time=&before_id=` | | `FeedPage`: up to 30 `Activity` entries, newest first, and `next_before` for the next page |
+| `GET /social/feed?before_time=&before_id=&kind=` | | `FeedPage`: up to 30 `Activity` entries, newest first, and `next_before` for the next page. `kind=new_game` keeps only the games that arrived |
 | `POST /social/posts` | `NewPost` (`body` up to 2000 characters, optional `game`, `visibility` `community` or `friends`) | The `Activity` |
 | `DELETE /social/activity/{id}` | | `204`: deletes the viewer's own entry, or takes them out of a played-together one. `403` for someone else's |
 | `PUT /social/activity/{id}/reactions` | `ReactionUpdate` (`like`, `gg`, `wow` or `laugh`, `is_on`) | `204` |
@@ -201,41 +206,6 @@ Direct messages between friends. Types are in `crates/core/src/chat.rs`. The own
 | `POST /chat/messages/{id}/report` | | `204`: the recipient reports it to the owner. `404` for anyone else |
 | `PUT /chat/blocks/{user_id}` | `BlockUpdate` (`is_blocked`) | `204`. Blocking stops messages both ways |
 
-## Groups
-
-Groups with a name, members with roles, a chat channel and a shared list of games. Types are in `crates/core/src/groups.rs`. A group answers only to its members and the people invited to it: anyone else gets `404`, so its existence never shows. Roles: `owner` (one per group), `moderator` (invites and removes members of a lower role, edits the group, deletes messages, removes games) and `member` (chats, adds games, removes the games they added). A person owns at most 20 groups; a group holds 200 people counting invites, 100 waiting invites and 500 games.
-
-| Endpoint | Body | Response |
-| --- | --- | --- |
-| `GET /social/groups` | | `GroupSummary[]` this person is in or invited to, by name. `my_role` is empty for an invite; `unread` counts messages from others since the member last read |
-| `POST /social/groups` | `GroupUpdate` (`name` of one line up to 60 characters, `description` up to 1000, `banner_game_key` empty) | `201` and the `GroupSummary`; the creator is the owner. `409` past 20 owned groups |
-| `GET /social/groups/{id}` | | `GroupDetail`: summary, members by role, games, and `invited` for moderators |
-| `PUT /social/groups/{id}` | `GroupUpdate`; `banner_game_key` must be in the group's games | `200` and the `GroupSummary`. Moderators |
-| `DELETE /social/groups/{id}` | | `204`. Owner only |
-| `POST /social/groups/{id}/invites/{user_id}` | | `201`. Moderators. `404` for an unknown or disabled person, `409` when they are in or invited, or the group is full |
-| `DELETE /social/groups/{id}/invites/{user_id}` | | `204`: a moderator takes the invite back, or the invited person declines |
-| `POST /social/groups/{id}/join` | | `200` and the `GroupSummary`: the invited person joins as a member, with past messages read |
-| `DELETE /social/groups/{id}/members/{user_id}` | | `204`: a member leaves, or a moderator removes someone of a lower role. `409` for the owner leaving: hand the group over or delete it first |
-| `PUT /social/groups/{id}/members/{user_id}/role` | `GroupRoleUpdate` (`role`) | `204`. Owner only. `owner` hands the group over and makes the old owner a moderator |
-| `PUT /social/groups/{id}/games` | `GroupGameUpdate` (`game`, `is_added`) | `204`. Removing the banner game clears the banner |
-| `GET /social/groups/{id}/messages?before_id=` | | `GroupMessagePage`: up to 50 messages, oldest first, and `next_before`. Members |
-| `POST /social/groups/{id}/messages` | `NewChatMessage` | `201` and the `GroupMessage`. `409` when the owner muted the person or turned chat off for the key. `429` past 30 messages a minute, direct and group messages together |
-| `PUT /social/groups/{id}/read` | | `204`: messages so far are read |
-| `DELETE /social/groups/{id}/messages/{message_id}` | | `204`: the author or a moderator empties the message, which keeps its place |
-
-Events are scheduled game nights in a group (`GroupEvent`). Any member plans one (`NewGroupEvent`: one-line `title` up to 100 characters, optional `game`, `starts_at` from now to a year ahead, `duration_minutes` from 15 to 720) and answers `going` automatically; its creator or a moderator edits or cancels it. A group has 50 upcoming events at most. The Depot sends `event_reminder` (`event_id`, `is_starting` false) 15 minutes before the start and again (`is_starting` true) at the start, to members who answered going or maybe; moving the start sends them again. A start missed by more than 10 minutes while the Depot was down is not announced.
-
-| Endpoint | Body | Response |
-| --- | --- | --- |
-| `GET /social/events` | | `GroupEvent[]` of this person's groups that have not ended, soonest first, 100 at most |
-| `GET /social/groups/{id}/events` | | The same for one group. Members |
-| `POST /social/groups/{id}/events` | `NewGroupEvent` | `201` and the `GroupEvent`. `422` for a start in the past or over a year ahead, `409` past 50 upcoming events |
-| `PUT /social/events/{id}` | `NewGroupEvent` | `200` and the `GroupEvent`. Creator or moderator |
-| `DELETE /social/events/{id}` | | `204`. Creator or moderator |
-| `PUT /social/events/{id}/rsvp` | `RsvpUpdate` (`rsvp`: `going`, `maybe`, `not_going` or empty to take it back) | `200` and the `GroupEvent`. `409` once the event is over |
-
-Live events: `group_changed` (`group_id`, `is_new_message`) to every member when members, games, the group or its messages change, and to a person removed or whose invite was cancelled; `group_invite_received` (`group_id`) to the invited person.
-
 ## Progress and leaderboards
 
 Launchers report progress for leaderboards, challenges and recaps. Types are in `crates/core/src/progress.rs`. Only unlocks from store-tracked lists (Steam, RetroAchievements) are sent, never self-reported ones, and nothing while tracking is paused. Reports merge: a game keeps its earliest unlock and beaten dates, so a launcher splits a large library into several reports of at most 48 KiB (`split_report`), splitting one game's unlocks when needed.
@@ -244,25 +214,22 @@ Launchers report progress for leaderboards, challenges and recaps. Types are in 
 | --- | --- | --- |
 | `PUT /social/progress` | `ProgressReport` (`games`: `game`, `achievements_total`, `unlocked` with `source`, `api_name`, `title`, `unlocked_at` and RetroAchievements `points` up to 1000, `beaten_at`) | `204`. `422` for more unlocks than achievements, or an invalid entry. An unlock dated in the future counts from now |
 | `GET /social/leaderboard?game_key=&metric=&period=` | | `Leaderboard` for one game across the Depot |
-| `GET /social/groups/{id}/leaderboard?metric=&period=` | | `Leaderboard` of the group's members, all games. Members |
 
 `metric` is `playtime` (minutes from the play sessions the Depot saw), `achievements` (unlocks) or `retro_points`; `period` is `week` (7 days), `month` (30 days) or `all`. Entries are best first, 50 at most, and equal values share a rank. A person appears only when their stats visibility allows the viewer, and their hidden games never count.
 
 ## Challenges
 
-A goal, a window of up to 90 days and a result board. Types are in `crates/core/src/challenges.rs`. Goals (`ChallengeGoal`, tagged by `kind`): `beat_game` (beaten inside the window, earliest first), `most_playtime` (minutes the Depot saw inside the window, one game or any, most first) and `unlock_achievement` (a store-tracked achievement unlocked inside the window, earliest first). Results come from reported progress and play sessions on every read; a person appears only when their stats visibility allows the viewer, and hidden games never count. A group or the Depot has 20 open challenges at most; ended ones stay listed 14 days. Fastest time is not offered: no emulator or RetroAchievements data Patina reads gives run times.
+A goal, a window of up to 90 days and a result board. Types are in `crates/core/src/challenges.rs`. Goals (`ChallengeGoal`, tagged by `kind`): `beat_game` (beaten inside the window, earliest first), `most_playtime` (minutes the Depot saw inside the window, one game or any, most first) and `unlock_achievement` (a store-tracked achievement unlocked inside the window, earliest first). Results come from reported progress and play sessions on every read; a person appears only when their stats visibility allows the viewer, and hidden games never count. The Depot has 20 open challenges at most; ended ones stay listed 14 days. Fastest time is not offered: no emulator or RetroAchievements data Patina reads gives run times.
 
 | Endpoint | Body | Response |
 | --- | --- | --- |
-| `GET /social/challenges` | | `Challenge[]` of the Depot and this person's groups, ending soonest first |
-| `POST /social/groups/{id}/challenges` | `NewChallenge` (`title` of one line up to 100 characters, `goal`, `starts_at` no more than a day ago, `ends_at` in the future) | `201`. Moderators. `422` for an invalid goal or window, `409` past 20 open challenges |
-| `DELETE /social/challenges/{id}` | | `204`. A group challenge's creator or a moderator; `403` for the owner's Depot-wide ones |
+| `GET /social/challenges` | | `Challenge[]` the owner set, ending soonest first |
 | `GET /admin/challenges` | | `DepotChallenge[]`: the owner's Depot-wide challenges, without results |
 | `GET /admin/challenges/games` | | `PresenceGame[]`: ready Depot games keyed as launchers name them, for goals |
-| `POST /admin/challenges` | `NewChallenge` | `201` |
+| `POST /admin/challenges` | `NewChallenge` (`title` of one line up to 100 characters, `goal`, `starts_at` no more than a day ago, `ends_at` in the future) | `201`. `422` for an invalid goal or window, `409` past 20 open challenges |
 | `DELETE /admin/challenges/{id}` | | `204` |
 
-Live event: `challenges_changed` to the group's members, or to everyone for a Depot-wide challenge.
+Live event: `challenges_changed` to everyone.
 
 ## Recaps
 
@@ -439,7 +406,7 @@ Owner endpoints, under `/admin`:
 
 ### Searching and downloading
 
-With a search source (Prowlarr, or Torznab feeds optionally behind FlareSolverr), qBittorrent and an import folder configured, approving a game request moves it to `searching`. Every source is searched in the PC (4000) or console (1000) category; each release is read and rejected when it is another game (sequel, subtitle, remaster), another platform, an update, DLC, trainer, crack, soundtrack, video, pack, another operating system, only in other languages, suspicious, of an impossible size, without seeders or blocked. The best accepted release (seeders, trusted groups, included DLC, newest version) goes to qBittorrent in the Depot's category, tagged `patina-request-<id>`: `found`, then `downloading` with `progress`. A failed or vanished torrent blocks that release and searches again. With nothing accepted, the request stays `searching` with the `no_match` note and is searched again every 6 hours. A finished download is hard-linked into the import inbox (copied across disks; seeding files are never moved) and imported with the request's title and platform: `importing`, with the `waiting_for_review` note until the game is ready, then `ready`. A failed import stays in the inbox with the `import_failed` note. `AdminRequest.acquisition_note` carries these notes. Download links are kept in memory only, as they can carry keys. System file requests are never searched. Unreachable sources and qBittorrent raise `search_unavailable` and `downloader_unavailable` alerts.
+qBittorrent and an import folder are enough for magnet links the owner adds. With a search source too (Prowlarr, or Torznab feeds optionally behind FlareSolverr), qBittorrent and an import folder configured, approving a game request moves it to `searching`. Every source is searched in the PC (4000) or console (1000) category; each release is read and rejected when it is another game (sequel, subtitle, remaster), another platform, an update, DLC, trainer, crack, soundtrack, video, pack, another operating system, only in other languages, suspicious, of an impossible size, without seeders or blocked. The best accepted release (seeders, trusted groups, included DLC, newest version) goes to qBittorrent in the Depot's category, tagged `patina-request-<id>`: `found`, then `downloading` with `progress`. A failed or vanished torrent blocks that release and searches again. With nothing accepted, the request stays `searching` with the `no_match` note and is searched again every 6 hours. A finished download is hard-linked into the import inbox (copied across disks; seeding files are never moved) and imported with the request's title and platform: `importing`, with the `waiting_for_review` note until the game is ready, then `ready`. A failed import stays in the inbox with the `import_failed` note. `AdminRequest.acquisition_note` carries these notes. Download links are kept in memory only, as they can carry keys. System file requests are never searched. Unreachable sources and qBittorrent raise `search_unavailable` and `downloader_unavailable` alerts.
 
 ## Admin endpoints (owner session)
 

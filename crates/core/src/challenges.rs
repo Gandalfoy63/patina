@@ -1,18 +1,18 @@
-//! Challenges: a goal, a window and a result board, set by a group's
-//! moderators for the group or by the Depot owner for everyone. Results
+//! Challenges: a goal, a window and a result board, set by the Depot owner
+//! for everyone. Results
 //! come from the progress launchers report and the play the Depot saw.
 //! See the challenges section of `docs/provider-api.md`.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
-use crate::feed::{PersonRef, is_valid_writing};
+use crate::feed::is_valid_writing;
 use crate::progress::LeaderboardEntry;
 use crate::social::{PresenceGame, is_valid_game, is_valid_text};
 
 pub const MAX_CHALLENGE_TITLE_CHARACTERS: usize = 100;
 pub const MAX_CHALLENGE_DAYS: i64 = 90;
-/// Challenges running or planned at once, per group and Depot-wide.
+/// Challenges running or planned at once.
 pub const MAX_OPEN_CHALLENGES: i64 = 20;
 /// Ended challenges stay listed this long.
 pub const ENDED_CHALLENGE_DAYS: i64 = 14;
@@ -40,23 +40,16 @@ pub enum ChallengeGoal {
 pub struct Challenge {
     #[ts(type = "number")]
     pub id: i64,
-    /// Empty for a Depot-wide challenge from the owner.
-    #[ts(type = "number | null")]
-    pub group_id: Option<i64>,
-    pub group_name: Option<String>,
     pub title: String,
     pub goal: ChallengeGoal,
     #[ts(type = "number")]
     pub starts_at: i64,
     #[ts(type = "number")]
     pub ends_at: i64,
-    /// Empty for the owner's challenges.
-    pub created_by: Option<PersonRef>,
     /// For playtime, minutes, most first; for the other goals, the Unix
     /// second each person got there, earliest first. People whose stats are
     /// hidden from the viewer are left out.
     pub results: Vec<LeaderboardEntry>,
-    pub can_delete: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]

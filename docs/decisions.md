@@ -288,3 +288,9 @@ Decision:
 - RAR is read by `rars` (pure Rust, Apache-2.0) with the same limits as the other formats.
 
 Consequences: the Depot can write to and delete from the finished downloads folder, so it is off until the owner names one.
+
+## 2026-12-23: No groups, a feed of arrivals, usernames for RetroAchievements
+
+Context: the owner finds groups useless and wants a one-way feed of games added to the Depot, a Steam-like friends list and profile pictures.
+
+Decision: groups, their chat, events, leaderboards and challenges are removed from the API and the launcher. Their tables stay, so no message is lost and an older Depot can open the database. Challenges the owner sets for everyone stay. The launcher shows only `new_game` entries of the feed; posts, comments and reviews keep their endpoints. Profile pictures are kept in the database, small, so backups hold them. RetroAchievements needs only a username: emulators submit unlocks with the person's own account, and the Depot reads public data with the owner's key.

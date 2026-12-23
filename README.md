@@ -62,7 +62,7 @@ The first start finds your stores, pulls your games in, and asks what you love.
 - Mods from mod.io and Nexus Mods, with profiles
 
 ### Together, on your own Depot
-- Friends, chat, groups, events, challenges and netplay
+- Friends, chat, challenges and netplay
 - Requests, quotas and downloads checked file by file
 - Install a game on your PC from your phone
 

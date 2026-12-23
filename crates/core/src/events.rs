@@ -50,26 +50,8 @@ pub enum LiveEvent {
         #[ts(type = "number")]
         user_id: i64,
     },
-    /// A group of this person changed: members, games, or a message.
-    GroupChanged {
-        #[ts(type = "number")]
-        group_id: i64,
-        /// A new message from someone else, worth a notification.
-        is_new_message: bool,
-    },
-    /// A group event this person answered going or maybe is close or starting.
-    EventReminder {
-        #[ts(type = "number")]
-        event_id: i64,
-        is_starting: bool,
-    },
     /// A challenge this person can see was set or removed.
     ChallengesChanged,
-    /// Someone invited this person to a group.
-    GroupInviteReceived {
-        #[ts(type = "number")]
-        group_id: i64,
-    },
     /// A friend sent this person a save state, or one of theirs was taken
     /// back or removed.
     SaveStatesChanged { is_new: bool },

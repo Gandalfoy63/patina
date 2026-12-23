@@ -134,6 +134,10 @@ pub enum SourceRequest {
         user: String,
         game_id: u64,
     },
+    /// Someone's unlocks of the last 30 days.
+    RetroRecent {
+        user: String,
+    },
     /// Whether a username exists.
     RetroUser {
         user: String,
@@ -208,6 +212,9 @@ pub fn is_steam_id(id: &str) -> bool {
     id.len() == STEAM_ID_DIGITS && id.bytes().all(|byte| byte.is_ascii_digit())
 }
 
+/// 30 days.
+const RETRO_RECENT_MINUTES: &str = "43200";
+
 /// A RetroAchievements username, or the ULID that can stand for it.
 pub fn is_retro_user(user: &str) -> bool {
     !user.is_empty()
@@ -226,9 +233,10 @@ impl SourceRequest {
             | Self::SteamUnlocks { .. }
             | Self::SteamOwned { .. }
             | Self::SteamPlayer { .. } => Service::Steam,
-            Self::RetroHashes { .. } | Self::RetroProgress { .. } | Self::RetroUser { .. } => {
-                Service::RetroAchievements
-            }
+            Self::RetroHashes { .. }
+            | Self::RetroProgress { .. }
+            | Self::RetroRecent { .. }
+            | Self::RetroUser { .. } => Service::RetroAchievements,
             Self::ModioGames { .. }
             | Self::ModioGame { .. }
             | Self::ModioMods { .. }
@@ -252,7 +260,9 @@ impl SourceRequest {
             Self::SteamUnlocks { steam_id, .. }
             | Self::SteamOwned { steam_id }
             | Self::SteamPlayer { steam_id } => is_steam_id(steam_id),
-            Self::RetroProgress { user, .. } | Self::RetroUser { user } => is_retro_user(user),
+            Self::RetroProgress { user, .. }
+            | Self::RetroRecent { user }
+            | Self::RetroUser { user } => is_retro_user(user),
             _ => true,
         };
         (!is_valid).then_some("The lookup is not valid.")
@@ -309,6 +319,10 @@ impl SourceRequest {
             Self::RetroProgress { user, game_id } => Upstream::get(
                 "/API_GetGameInfoAndUserProgress.php",
                 vec![("u", user.clone()), ("g", game_id.to_string())],
+            ),
+            Self::RetroRecent { user } => Upstream::get(
+                "/API_GetUserRecentAchievements.php",
+                vec![("u", user.clone()), ("m", RETRO_RECENT_MINUTES.to_owned())],
             ),
             Self::RetroUser { user } => {
                 Upstream::get("/API_GetUserProfile.php", vec![("u", user.clone())])
