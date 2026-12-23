@@ -4,6 +4,8 @@
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
+use crate::platform::Platform;
+
 /// Why a release was turned down. Shown to the owner next to the release.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
 #[serde(rename_all = "snake_case")]
@@ -33,6 +35,15 @@ pub enum ReleaseRejection {
     NoSeeders,
     /// It failed before and is not tried again.
     Blocked,
+}
+
+/// `POST /api/v1/admin/requests/magnet`: the owner's own download.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AddMagnet {
+    pub magnet: String,
+    pub title: String,
+    pub platform: Platform,
 }
 
 /// A release found for a request.

@@ -24,6 +24,8 @@ rusqlite = { version = "0.43.0", default-features = false }
 serde-saphyr = { version = "3.1.0", default-features = false, features = ["deserialize"] }
 tar = "0.4.47"
 rustls = { version = "0.23.49", default-features = false, features = ["aws_lc_rs", "std", "tls12"] }
+# Reads RAR archives; Apache-2.0, pure Rust. Writing is only for tests.
+rars = { version = "0.13.6", default-features = false, features = ["cjk-names", "encryption"] }
 sevenz-rust2 = { version = "0.28.0", default-features = false }
 sha1 = "0.11.0"
 sha2 = "0.11.3"

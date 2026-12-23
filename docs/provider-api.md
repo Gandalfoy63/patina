@@ -74,6 +74,9 @@ The launcher ignores a login link it did not start, and only the launcher that h
 | `GET /games/{id}/chunks?path=<relative path>&build=<build id>` | | `FileChunks`: the file's BLAKE3 and its content-defined chunks in order (`length`, `blake3`), for files of 8 MiB or more. FastCDC with 256 KiB minimum, 1 MiB average and 4 MiB maximum chunks (`crates/core/src/chunks.rs`). `404` for a smaller file or one not chunked yet: download it whole. A launcher updating a build fetches the chunks it lacks with `Range: bytes=<start>-<end>` on the file endpoint |
 | `GET /games/{id}/soundtrack?build=<build id>` | | `DepotSoundtrack`: `build_id` and the audio files (mp3, flac, ogg, opus, m4a, wav) of the build's first soundtrack folder (a folder named `soundtrack`, `ost`, `original soundtrack`, `music`, or ending in ` soundtrack` or ` ost`), sorted by path, at most 500, each a `DepotTrack` with `path`, `title` (the file name without its track number) and `size_bytes`. Empty when there is none. Same visibility as the game; tracks stream with `/games/{id}/file` and `Range` |
 | `POST /games/{id}/setup-reports` | `SetupReportRequest` | `201`. The steps a player completed from the fallback checklist, for the owner. At most 20 open reports per user |
+| `GET /tools` | | `DepotTool[]`: the owner's tools that are ready to download |
+| `GET /tools/{id}` | | `DepotToolDetail`: the tool and its files with size and BLAKE3 |
+| `GET /tools/{id}/file?path=<relative path>` | | The file, as for a game file: `Range`, `X-Patina-BLAKE3`, same rate limit |
 | `GET /system-files` | | `DepotSystemFile[]`: system files (`switch_keys`, `switch_firmware`, `ps2_bios`) the key may download, one per kind |
 | `GET /system-files/{id}` | | `DepotSystemFileDetail`: the entry and its files with size and BLAKE3 |
 | `GET /system-files/{id}/file?path=<relative path>` | | The file, as for a game file: `Range` and `X-Patina-BLAKE3` |
@@ -425,6 +428,7 @@ Owner endpoints, under `/admin`:
 | Method and path | Body | Response |
 | --- | --- | --- |
 | `GET /requests` | | `AdminRequest[]`, latest change first, with followers (name, whether they asked first, their note) and timeline |
+| `POST /requests/magnet` | `AddMagnet` (`magnet`, `title`, `platform`) | `201`. Starts a request nobody follows with this magnet link in qBittorrent, then imports it like any request. The link is never stored. `409` without qBittorrent, `422` for anything but one magnet link |
 | `POST /requests/{id}/approve` | | `204`. `409` unless the request is `requested` |
 | `POST /requests/{id}/decline` | `DeclineRequest` | `204`. The optional reason (300 characters) is shown to followers. `409` for a closed request |
 | `POST /requests/{id}/fulfil` | `FulfilRequest` | `204`. A game request names the game (a build id or game id); every follower who does not see every game is given it. A system file request needs none. `409` for a closed request |
@@ -474,9 +478,12 @@ Under `/api/v1/admin`.
 | `DELETE /games/{id}` | | `204`. Deletes a previous build's recorded files from storage (links are removed, never followed; other games' files in a shared folder stay), its `.patina` folder when nothing else is left, then its record. `409` for the current build or a game's only build |
 | `GET /games/{id}/executables` | | `ExecutableCandidate[]`, likeliest first |
 | `GET /system-files` | | `AdminSystemFile[]`: every system file entry found, with its folder, size, file count, and whether it is hashed or missing |
-| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, inbox items (`ImportItem`: name, size, folder or archive, `ImportGuess` of title, platform, format, version and system file kind, and `waiting`, `importing` or `failed` with a reason), the platforms with their formats, and the system file kinds with their platform (`ImportSystemKind`) |
+| `GET /tools` | | `DepotTool[]`: every entry of the tools folder that is not a system file, by name |
+| `GET /games/{id}/art/{kind}` | | The picture found for a game: `cover`, `hero` or `logo`, as `AdminGame.art` says. `404` without one |
+| `GET /imports` | | `ImportInbox`: whether imports are on, the size limit, whether a tools and a finished downloads folder are set, items (`ImportItem`: `origin` `inbox` or `finished`, `matches` with the games of that name that outside services know (`RecognisedGame`), name, size, folder or archive, `ImportGuess` of title, platform, format, version and system file kind, and `waiting`, `importing` or `failed` with a reason), the platforms with their formats, and the system file kinds with their platform (`ImportSystemKind`) |
 | `PUT /imports/files/{name}` | The raw file | `201`. Streams to the inbox under a hidden name, renamed when complete. `422` over the size limit or for a name with a slash, a leading dot or a character Windows refuses; `409` when the name is taken or imports are off |
-| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z) or moves the item into `library/<platform>/<format>/<title>/` (`<title> v<version>/` with a version) with a `.patina/game.json`, then scans. The game waits in review. With `system_kind` set (its platform must match), the content replaces `library/<platform>/system/<kind>/` instead, with no manifest. A failure shows on the item and raises an `import_failed` alert |
+| `POST /imports/files/{name}/import` | `ImportRequest` | `202`. Unpacks (zip, 7z, RAR) or moves the item into `<released>/<platform>/<format>/<title>/` (`<title> v<version>/` with a version) with a `.patina/game.json`, then scans. The game waits in review. With `system_kind` set (its platform must match), the content replaces `<platform>/system/<kind>/` in the tools folder, or in the released games without one, with no manifest. With `is_tool` it goes to the tools folder as it is. The original leaves only when the import is in place. A failure shows on the item and raises an `import_failed` alert |
+| `POST /imports/finished/{name}/import` | `ImportRequest` | `202`. The same for an item of the finished downloads folder. Its torrent leaves qBittorrent first, without its files. The Depot does this by itself for a game whose name and platform are certain; films and series are never listed |
 | `DELETE /imports/files/{name}` | | `204`; the item leaves the inbox and its alert closes |
 | `GET /setup-reports` | | `SetupReport[]` waiting for the owner |
 | `POST /setup-reports/{id}` | | `204`; the report becomes the game's setup and other open reports for it close |
@@ -513,7 +520,7 @@ Settings by group. A value saved here wins over the environment variable `PATINA
 | `general` | `public_url` (`web_address`) |
 | `access` | `trusted_proxy` (`ip_address`) |
 | `library` | `storage_paths` (`folder_list`), `shared_upload_gb` (`number`) |
-| `imports` | `import_dir` (`folder`), `max_import_gb` (`number`), `prowlarr_url` (`web_address`), `prowlarr_api_key` (`secret`), `torznab_urls` (`secret_list`), `flaresolverr_url` (`web_address`), `qbittorrent_url` (`web_address`), `qbittorrent_api_key` (`secret`), `qbittorrent_username` (`text`), `qbittorrent_password` (`secret`), `qbittorrent_category` (`text`), `downloads_path_map` (`path_map`) |
+| `imports` | `import_dir` (`folder`), `released_dir`, `tools_dir`, `finished_dir` (`folder`), `max_import_gb` (`number`), `prowlarr_url` (`web_address`), `prowlarr_api_key` (`secret`), `torznab_urls` (`secret_list`), `flaresolverr_url` (`web_address`), `qbittorrent_url` (`web_address`), `qbittorrent_api_key` (`secret`), `qbittorrent_username` (`text`), `qbittorrent_password` (`secret`), `qbittorrent_category` (`text`), `downloads_path_map` (`path_map`) |
 | `metadata` | `igdb_client_id` (`text`), `igdb_client_secret`, `steamgriddb_api_key`, `steam_api_key`, `retroachievements_api_key`, `modio_api_key` (`secret`), `screenscraper_dev_id` (`text`), `screenscraper_dev_password` (`secret`), `screenscraper_user` (`text`), `screenscraper_password` (`secret`), `itad_api_key` (`secret`) |
 | `discord` | `discord_client_id` (`text`), `discord_client_secret`, `discord_bot_token` (`secret`) |
 | `backups` | `backup_dir` (`folder`), `backup_interval_hours`, `backup_keep` (`number`) |

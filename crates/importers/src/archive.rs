@@ -1,4 +1,4 @@
-//! Safe extraction of zip, 7z and tar.gz archives: no absolute paths, no `..`, no
+//! Safe extraction of zip, 7z, RAR and tar.gz archives: no absolute paths, no `..`, no
 //! links, nothing written outside the target folder, and a cap on the
 //! unpacked size so an archive bomb cannot fill the disk. Shared by emulator
 //! installs in the launcher and game imports on the Depot.
@@ -6,6 +6,7 @@
 use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 const COPY_BUFFER_BYTES: usize = 64 * 1024;
 
@@ -37,16 +38,19 @@ fn io_error(path: &Path) -> impl FnOnce(std::io::Error) -> ArchiveError {
 pub enum ArchiveKind {
     Zip,
     SevenZip,
+    /// One RAR file, or the first volume of a set.
+    Rar,
     TarGz,
 }
 
 impl ArchiveKind {
-    /// Zip or 7z by extension, case-insensitive: what Depot imports take.
+    /// Zip, 7z or RAR by extension, case-insensitive: what Depot imports take.
     pub fn of(path: &Path) -> Option<Self> {
         let extension = path.extension()?.to_str()?.to_ascii_lowercase();
         match extension.as_str() {
             "zip" => Some(Self::Zip),
             "7z" => Some(Self::SevenZip),
+            "rar" => Some(Self::Rar),
             _ => None,
         }
     }
@@ -91,6 +95,7 @@ pub fn unpack(kind: ArchiveKind, archive_path: &Path, target: &Path, max_bytes: 
     match kind {
         ArchiveKind::Zip => unpack_zip(archive_path, target, max_bytes),
         ArchiveKind::SevenZip => unpack_7z(archive_path, target, max_bytes),
+        ArchiveKind::Rar => unpack_rar(archive_path, target, max_bytes),
         ArchiveKind::TarGz => unpack_tar_gz(archive_path, target, max_bytes),
     }
 }
@@ -203,7 +208,164 @@ pub fn unpack_7z(archive_path: &Path, target: &Path, max_bytes: u64) -> Result<(
     }
 }
 
-fn write_entry(reader: &mut dyn Read, destination: &Path, budget: &mut u64) -> Result<()> {
+/// Every volume of the set `archive_path` starts, itself included, in order.
+/// A single archive is a set of one.
+pub fn rar_volumes(archive_path: &Path) -> Vec<PathBuf> {
+    let set = rars::volume_name::find_set(archive_path);
+    if set.is_empty() {
+        vec![archive_path.to_owned()]
+    } else {
+        set
+    }
+}
+
+/// The files that make up an archive: itself, and for RAR every volume.
+pub fn volumes(archive_path: &Path) -> Vec<PathBuf> {
+    match ArchiveKind::of(archive_path) {
+        Some(ArchiveKind::Rar) => rar_volumes(archive_path),
+        _ => vec![archive_path.to_owned()],
+    }
+}
+
+/// The first volume of the RAR set in which `path` is a later one.
+pub fn first_volume_of(path: &Path) -> Option<PathBuf> {
+    rars::volume_name::find_first(path)
+}
+
+/// The names inside an archive, without unpacking it; none when it cannot be
+/// read. They are not checked: use [`safe_relative_path`] before any use as
+/// a path.
+pub fn entry_names(archive_path: &Path) -> Vec<PathBuf> {
+    match ArchiveKind::of(archive_path) {
+        Some(ArchiveKind::Zip) => {
+            let Ok(file) = File::open(archive_path) else {
+                return Vec::new();
+            };
+            let Ok(mut zip) = zip::ZipArchive::new(file) else {
+                return Vec::new();
+            };
+            (0..zip.len())
+                .filter_map(|index| {
+                    let entry = zip.by_index(index).ok()?;
+                    Some(PathBuf::from(entry.name().ok()?.into_owned()))
+                })
+                .collect()
+        }
+        Some(ArchiveKind::SevenZip) => {
+            let password = sevenz_rust2::Password::empty();
+            sevenz_rust2::ArchiveReader::open(archive_path, password)
+                .map(|reader| {
+                    let files = reader.archive().files.iter();
+                    files
+                        .map(|file| listed(file.name(), file.is_directory()))
+                        .collect()
+                })
+                .unwrap_or_default()
+        }
+        Some(ArchiveKind::Rar) => rar_volumes(archive_path)
+            .iter()
+            .filter_map(|volume| rars::ArchiveReader::read_path(volume).ok())
+            .flat_map(|archive| {
+                archive
+                    .members()
+                    .map(|member| listed(&member.meta.name_lossy(), member.meta.is_directory))
+                    .collect::<Vec<_>>()
+            })
+            .collect(),
+        Some(ArchiveKind::TarGz) | None => Vec::new(),
+    }
+}
+
+/// Folders end with a slash, as zip lists them.
+fn listed(name: &str, is_directory: bool) -> PathBuf {
+    let name = name.replace('\\', "/");
+    if is_directory && !name.ends_with('/') {
+        PathBuf::from(format!("{name}/"))
+    } else {
+        PathBuf::from(name)
+    }
+}
+
+/// Links are left out by the reader, so none is ever made. Every volume of a
+/// set is read from beside the first one.
+pub fn unpack_rar(archive_path: &Path, target: &Path, max_bytes: u64) -> Result<()> {
+    let unreadable = |error: rars::Error| ArchiveError::Unreadable(error.to_string());
+    let archives = rar_volumes(archive_path)
+        .iter()
+        .map(rars::ArchiveReader::read_path)
+        .collect::<rars::Result<Vec<_>>>()
+        .map_err(unreadable)?;
+    let budget = Arc::new(Mutex::new(RarBudget {
+        left: max_bytes,
+        is_over: false,
+    }));
+    let mut failure: Option<ArchiveError> = None;
+    let result = rars::extract_volumes_to(&archives, None, |entry| {
+        let opened = open_rar_entry(entry, target, &budget);
+        opened.map_err(|error| {
+            let stopped = std::io::Error::other(error.to_string());
+            failure = Some(error);
+            stopped.into()
+        })
+    });
+    if budget.lock().expect("never poisoned").is_over {
+        return Err(ArchiveError::TooLarge);
+    }
+    match failure {
+        Some(error) => Err(error),
+        None => result.map_err(unreadable),
+    }
+}
+
+/// What is left of the size limit, shared by every file of the archive.
+struct RarBudget {
+    left: u64,
+    is_over: bool,
+}
+
+struct RarOutput {
+    file: File,
+    budget: Arc<Mutex<RarBudget>>,
+}
+
+impl Write for RarOutput {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        {
+            let mut budget = self.budget.lock().expect("never poisoned");
+            let Some(left) = budget.left.checked_sub(bytes.len() as u64) else {
+                budget.is_over = true;
+                return Err(std::io::Error::other("over the size limit"));
+            };
+            budget.left = left;
+        }
+        self.file.write_all(bytes)?;
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        self.file.flush()
+    }
+}
+
+fn open_rar_entry(
+    entry: &rars::ExtractedEntryMeta,
+    target: &Path,
+    budget: &Arc<Mutex<RarBudget>>,
+) -> Result<Box<dyn Write>> {
+    let destination = target.join(safe_relative_path(&entry.name_lossy())?);
+    if entry.is_directory {
+        std::fs::create_dir_all(&destination).map_err(io_error(&destination))?;
+        return Ok(Box::new(std::io::sink()));
+    }
+    let file = create_file(&destination)?;
+    Ok(Box::new(RarOutput {
+        file,
+        budget: Arc::clone(budget),
+    }))
+}
+
+/// The file at `destination`, with its folders, never through a link.
+fn create_file(destination: &Path) -> Result<File> {
     if let Some(parent) = destination.parent() {
         std::fs::create_dir_all(parent).map_err(io_error(parent))?;
     }
@@ -211,7 +373,11 @@ fn write_entry(reader: &mut dyn Read, destination: &Path, budget: &mut u64) -> R
     if std::fs::symlink_metadata(destination).is_ok_and(|metadata| metadata.is_symlink()) {
         return Err(ArchiveError::UnsafeEntry(destination.display().to_string()));
     }
-    let mut output = File::create(destination).map_err(io_error(destination))?;
+    File::create(destination).map_err(io_error(destination))
+}
+
+fn write_entry(reader: &mut dyn Read, destination: &Path, budget: &mut u64) -> Result<()> {
+    let mut output = create_file(destination)?;
     let mut buffer = vec![0_u8; COPY_BUFFER_BYTES];
     loop {
         let read = reader.read(&mut buffer).map_err(io_error(destination))?;
@@ -317,6 +483,52 @@ mod tests {
             unpack_tar_gz(&linked, &target, LIMIT),
             Err(ArchiveError::UnsafeEntry(_))
         ));
+    }
+
+    #[test]
+    fn rar_unpacks_sets_and_refuses_bombs() {
+        let folder = tempfile::tempdir().unwrap();
+        let data: Vec<u8> = (0..60_000_u32).flat_map(u32::to_le_bytes).collect();
+        let mut builder = rars::Builder::new(rars::ArchiveVersion::Rar50);
+        builder
+            .add_directory(b"Quest".to_vec(), None, None)
+            .unwrap();
+        builder
+            .add_bytes(b"Quest/quest.exe".to_vec(), data.clone(), None, None)
+            .unwrap();
+        let single = folder.path().join("quest.RAR");
+        std::fs::write(&single, builder.to_bytes().unwrap()).unwrap();
+        assert_eq!(ArchiveKind::of(&single), Some(ArchiveKind::Rar));
+        assert!(entry_names(&single).contains(&PathBuf::from("Quest/quest.exe")));
+        let target = folder.path().join("single");
+        std::fs::create_dir_all(&target).unwrap();
+        unpack(ArchiveKind::Rar, &single, &target, LIMIT).unwrap();
+        assert_eq!(std::fs::read(target.join("Quest/quest.exe")).unwrap(), data);
+        assert!(matches!(
+            unpack_rar(&single, &target, 100),
+            Err(ArchiveError::TooLarge)
+        ));
+
+        let parts = builder
+            .store(true)
+            .volume_size(Some(100_000))
+            .build_volumes(None)
+            .unwrap();
+        assert!(parts.len() > 1);
+        for (index, part) in parts.iter().enumerate() {
+            let name = format!("set.part{}.rar", index + 1);
+            std::fs::write(folder.path().join(name), part).unwrap();
+        }
+        let first = folder.path().join("set.part1.rar");
+        assert_eq!(volumes(&first).len(), parts.len());
+        assert_eq!(
+            first_volume_of(&folder.path().join("set.part2.rar")),
+            Some(first.clone())
+        );
+        let target = folder.path().join("set");
+        std::fs::create_dir_all(&target).unwrap();
+        unpack(ArchiveKind::Rar, &first, &target, LIMIT).unwrap();
+        assert_eq!(std::fs::read(target.join("Quest/quest.exe")).unwrap(), data);
     }
 
     #[test]

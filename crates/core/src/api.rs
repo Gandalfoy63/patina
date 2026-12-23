@@ -345,6 +345,29 @@ pub struct DepotBuild {
     pub is_current: bool,
 }
 
+/// `GET /api/v1/tools`: what the owner put in the tools folder. Everyone
+/// with a key can download it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotTool {
+    pub id: String,
+    /// The file or folder name.
+    pub name: String,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub file_count: u32,
+    #[ts(type = "number")]
+    pub updated_at: i64,
+}
+
+/// `GET /api/v1/tools/{id}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DepotToolDetail {
+    pub tool: DepotTool,
+    pub files: Vec<DepotGameFile>,
+}
+
 /// `GET /api/v1/system-files`: system files the key may download. A person
 /// gets a platform's system files when they can see one of its games.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -442,6 +465,21 @@ pub struct AdminGame {
     /// The build launchers get: the newest one ready to download, else the
     /// newest one.
     pub is_current_build: bool,
+    #[serde(default)]
+    pub art: GameArt,
+}
+
+/// The pictures the Depot found for a game, served by
+/// `GET /api/v1/admin/games/{id}/art/{kind}`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GameArt {
+    pub has_cover: bool,
+    pub has_hero: bool,
+    pub has_logo: bool,
+    /// Changes when the pictures do, to load them again.
+    #[ts(type = "number")]
+    pub changed_at: i64,
 }
 
 /// `PATCH /api/v1/admin/games/{id}`. Absent fields are left as they are.
@@ -651,6 +689,12 @@ pub struct ImportInbox {
     #[ts(type = "number")]
     pub max_bytes: i64,
     pub items: Vec<ImportItem>,
+    /// A tools folder is set, so an item can be imported as a tool.
+    #[serde(default)]
+    pub has_tools_folder: bool,
+    /// A finished downloads folder is set.
+    #[serde(default)]
+    pub has_finished_folder: bool,
     /// Platforms an import can go to, with the formats each one takes.
     pub platforms: Vec<ImportPlatform>,
     /// System files an import can be instead of a game, with their platform.
@@ -682,6 +726,33 @@ pub struct ImportItem {
     pub is_archive: bool,
     pub guess: ImportGuess,
     pub state: ImportState,
+    #[serde(default)]
+    pub origin: ImportOrigin,
+    /// Games with a name like this item's, the closest first.
+    #[serde(default)]
+    pub matches: Vec<RecognisedGame>,
+}
+
+/// Where a waiting item is.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ImportOrigin {
+    /// Uploaded, or dropped in the inbox folder.
+    #[default]
+    Inbox,
+    /// In the folder of another program's finished downloads.
+    Finished,
+}
+
+/// A game an outside service knows, found by an item's name.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct RecognisedGame {
+    /// The game's name as the service writes it.
+    pub title: String,
+    /// The item's name is this game's name, and no other game has it.
+    pub is_certain: bool,
 }
 
 /// What the Depot makes of an item; the owner confirms or corrects it.
@@ -724,6 +795,10 @@ pub struct ImportRequest {
     /// a game. Its platform must be the kind's platform.
     #[serde(default)]
     pub system_kind: Option<SystemFileKind>,
+    /// Keeps the item as it is in the tools folder. The other fields are
+    /// then ignored.
+    #[serde(default)]
+    pub is_tool: bool,
     /// The build's version. A game already on the Depot with another
     /// version gets this as a new build.
     #[serde(default)]

@@ -274,3 +274,17 @@ Context: the design rules allow no decorative motion. The owner asked for a Big 
 Decision: in Big Picture only, the focus ring is one cursor that glides between targets, bumps at an edge and swells slowly at rest. It uses the focus colour token, stands still under reduced motion and stops after a minute without input.
 
 Consequences: this is the one accepted idle motion besides the hero art. It moves only transform and opacity on layers made in advance.
+
+## 2026-12-23: Released, Tools and finished downloads folders
+
+Context: imported games went to a Docker volume nobody could see from the network. The owner wants them on the NAS, in `Games/Released`, tools in `Games/Tools`, and finished torrents brought in without work.
+
+Decision:
+
+- Three optional folders beside the import folder. `<released>/<platform>/<format>/<title>/` keeps the layout of every storage path, so the scan, manifests and launchers do not change. Without the setting, games stay in `library/` of the import folder.
+- A finished download is moved, not copied: its torrent leaves qBittorrent first and stops seeding (owner's choice). Between two disks the Depot copies, then deletes the original once the copy is in place.
+- A game goes in by itself only when one known game has exactly that name and the platform is plain from its files. Everything else waits for the owner. An item that is mostly video is never listed or touched.
+- Names are looked up on Steam's store without a key, then on IGDB and SteamGridDB with the owner's keys. Pictures come only from those services' image hosts, are checked by their first bytes, and are kept in the data folder.
+- RAR is read by `rars` (pure Rust, Apache-2.0) with the same limits as the other formats.
+
+Consequences: the Depot can write to and delete from the finished downloads folder, so it is off until the owner names one.
