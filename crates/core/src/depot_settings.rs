@@ -236,6 +236,28 @@ pub struct SettingsView {
     pub needs_restart: bool,
 }
 
+/// A machine that passed on a request for someone else.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct SeenProxy {
+    /// What `trusted_proxy` has to be for the Depot to answer it.
+    pub address: String,
+    /// The last time, in Unix seconds.
+    pub seen_at: i64,
+}
+
+/// `GET /api/v1/admin/settings/proxies`: helps choose the trusted proxy.
+/// Only addresses of private networks are listed. Any device there can claim
+/// to be a proxy, so the owner decides.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ProxiesView {
+    /// Newest first, since the Depot's process started.
+    pub seen: Vec<SeenProxy>,
+    /// The proxy this very request came through.
+    pub this_page: Option<String>,
+}
+
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
 pub struct SettingChange {
