@@ -405,6 +405,10 @@ pub fn mark_executable(path: &Path) -> Result<()> {
         let mut permissions = std::fs::metadata(path)
             .map_err(io_error(path))?
             .permissions();
+        // Network shares often show every file as executable and refuse a change.
+        if permissions.mode() & EXECUTABLE == EXECUTABLE {
+            return Ok(());
+        }
         permissions.set_mode(permissions.mode() | EXECUTABLE);
         std::fs::set_permissions(path, permissions).map_err(io_error(path))?;
     }
