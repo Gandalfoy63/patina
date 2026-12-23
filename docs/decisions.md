@@ -250,3 +250,27 @@ Decision (owner's choice): every setting is edited in the admin page, with a tes
 - **Owner creation stays on the command line**: creating it in the browser would give a new Depot to whoever opens it first.
 
 What the encryption protects against: a copied or leaked database or backup, and a disk that holds only backups. What it does not: someone who can read the whole data folder has the key next to the database, and someone who controls the running Depot can use the secrets. For more separation, keep the key in a Docker secret. An owner's stolen session can replace or test secrets, not read them. Nor can it send a saved one elsewhere by changing the address of Prowlarr, qBittorrent or FlareSolverr: a secret goes only to the scheme, host and port it was saved for, until it is typed again, and a redirect to another server is not followed. An address that comes from the environment is trusted, since whoever sets it can read the secrets anyway.
+
+## 2026-12-22: Patina replaces its own AppImage and can go back
+
+Context: the updater plugin moves the running AppImage away before it writes the new one, deletes the old one at once and restarts through the old environment. A power cut in between, or a version that does not start on a PC, left no launcher at all. Updating to 0.1.4 on NVIDIA with Hyprland most likely did the second.
+
+Decision:
+
+- The plugin still finds, downloads and verifies packages. On Linux Patina does the swap: write beside the AppImage in `.patina-update/`, flush, check the file's structure, run it with `--self-check`, keep the old file under a second name, note the update in `<data>/update/state.json`, then one rename. The AppImage's path names a complete file at every moment, and never changes: autostart, the menu, shortcuts and the login session hold it.
+- A new version is on trial until its window has worked for ten seconds. The old process replaces itself with a supervisor, run from the old version's still mounted files, which starts the new one and swaps back if it fails. A counter in the state file covers what the supervisor cannot see, such as a power cut: the third start without a working window goes back.
+- A version that failed is remembered and only offered again when asked for in Settings.
+- Migrations only add, and an unknown later migration is no reason to refuse a database. A copy made just before the swap is put back only when the old version cannot open the database, since that loses what was written since.
+- Files kept for an update are removed after the second good start. One that cannot be removed is tried again later and never blocks Patina.
+- A repair installs the version that runs and nothing newer: with its file gone there is nothing to go back to, so a newer version waits for a normal update.
+- On Windows the installer replaces files in place. Patina keeps the installer of each version it installs through an update and runs the one before after three failed starts, at most twice: after that Patina starts as it is and says so.
+
+Consequences: `--self-check` must stay in every future version, since each installed version relies on the next one having it. A supervisor process and the old version's mount stay until the first run after an update ends. Each release must stay available with its `latest.json`, since a repair reads it. The first update made by 0.1.5 or older still uses the old way and cannot be undone automatically; the library copy made before the first migration is what lets 0.1.5 open it again by hand (README). On Windows the first update has no kept installer, and an installer stopped halfway can leave files that cannot repair themselves: that needs a helper outside the install folder, left for later.
+
+## 2026-12-23: Big Picture has a cursor that breathes
+
+Context: the design rules allow no decorative motion. The owner asked for a Big Picture cursor with an idle animation, like the Nintendo 3DS HOME menu.
+
+Decision: in Big Picture only, the focus ring is one cursor that glides between targets, bumps at an edge and swells slowly at rest. It uses the focus colour token, stands still under reduced motion and stops after a minute without input.
+
+Consequences: this is the one accepted idle motion besides the hero art. It moves only transform and opacity on layers made in advance.
