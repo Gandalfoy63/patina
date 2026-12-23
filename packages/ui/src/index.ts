@@ -20,12 +20,14 @@ export { SelectionMark } from "./components/SelectionMark";
 export { Tabs } from "./components/Tabs";
 export { cx } from "./cx";
 export { formatBytes, formatRelativeTime } from "./format";
+export { dateTimeFormat, numberFormat, relativeTimeFormat } from "./formatters";
 export type { Flight, Place } from "./glide";
 export { glideFrom, placeWithin } from "./glide";
 export type { Bundles, I18nValue, LanguageChoice, Locale, Translate, TranslateArgs } from "./i18n";
 export { createBundles, I18nProvider, resolveLocale, useI18n, useT } from "./i18n";
 export { arriveList, glideList, glideSections } from "./listMotion";
 export {
+  ARRIVE_MS,
   EASE_OUT_SOFT,
   EASE_SPRING,
   GLIDE_MS,

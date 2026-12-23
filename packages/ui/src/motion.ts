@@ -16,7 +16,7 @@ export const EASE_SPRING = "cubic-bezier(0.34, 1.4, 0.64, 1)";
 /** Something that slides to another place: a row, a selection mark. */
 export const GLIDE_MS = 260;
 /** An item that joins a list: `--motion-enter` in motion.css. */
-export const ARRIVE_MS = 360;
+export const ARRIVE_MS = 240;
 /** Something that goes away: `--motion-leave` in motion.css. */
 export const LEAVE_MS = 160;
 

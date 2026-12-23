@@ -21,6 +21,8 @@ type DialogProps = {
   footer?: ReactNode;
   /** `lg` for dialogs that show lists or plans; `side` for a full-height panel on the right, like Steam's quick settings. */
   size?: "md" | "lg" | "side";
+  /** While something runs that closing would not stop: no close button, and Escape does nothing. */
+  isLocked?: boolean;
 };
 
 /** Mark the element to focus on open with `data-autofocus`; else, or while it is disabled, the first field. */
@@ -154,6 +156,7 @@ export function Dialog({
   children,
   footer,
   size = "md",
+  isLocked = false,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -200,7 +203,11 @@ export function Dialog({
         onClose={onClose}
         onCancel={(event) => {
           event.preventDefault();
-          onClose();
+          if (!isLocked) onClose();
+        }}
+        onKeyDown={(event) => {
+          // Chromium closes a dialog on the second Escape without asking.
+          if (isLocked && event.key === "Escape") event.preventDefault();
         }}
         className={cx(
           "w-full border-border bg-surface-raised p-0 text-fg shadow-overlay backdrop:bg-scrim",
@@ -211,7 +218,7 @@ export function Dialog({
           <div className={cx("flex flex-col", size === "side" && "h-full")}>
             <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h2 className="text-lg font-semibold">{title}</h2>
-              <IconButton icon={X} label={closeLabel} size="sm" onClick={onClose} />
+              {!isLocked && <IconButton icon={X} label={closeLabel} size="sm" onClick={onClose} />}
             </header>
             <div className={cx("px-6 py-4", size === "side" && "min-h-0 flex-1 overflow-y-auto")}>
               {children}

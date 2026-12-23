@@ -5,11 +5,15 @@
  *
  * - [data-page] on a scrolling region: each section of the page rises in when
  *   it mounts, on navigation and when loading ends, one just after the other.
+ *   With data-page="whole" the sections stay still: the app moves the region
+ *   itself, which keeps one layer for good. WebKitGTK shows a new layer blank
+ *   for a frame or two, so a layer per section made every page blink.
  * - .pop-in: menus, popovers, search results. Set transform-origin at the anchor.
  * - .sheet-in / .panel-in: panels from the bottom / from the right.
  * - .list-in on a list: its items rise in one after the other. Never on a
  *   virtualized list, whose items mount while scrolling.
  * - .fade-in: one element that replaces another in place.
+ * - .skeleton: a placeholder, shown only when the wait lasts (<Skeleton>).
  * - .reveal-in: what a press or an answer uncovers: an error, a confirmation, a
  *   form that opens. .land-in: a small thing that arrives: a badge, a count, a
  *   check (.icon-land for the icon of a button); .land-out: it goes again, taken
@@ -24,9 +28,9 @@
   /* A slight overshoot, for small things that land: badges, checks, thumbs. */
   --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
   --motion-pop: 180ms;
-  --motion-enter: 360ms;
+  --motion-enter: 240ms;
   --motion-leave: 160ms;
-  --motion-stagger: 35ms;
+  --motion-stagger: 20ms;
 }
 /* Durations collapse in tokens.css; without a stagger nothing arrives late either. */
 :root[data-motion="reduce"] {
@@ -39,36 +43,27 @@
 }
 
 @layer base {
-  [data-page] > * > :not(dialog, [data-page]),
+  [data-page]:not([data-page="whole"]) > * > :not(dialog, [data-page]),
   .list-in > * {
     animation: motion-rise var(--motion-enter) var(--ease-out-soft) backwards;
     animation-delay: calc(var(--motion-index, 0) * var(--motion-stagger));
+  }
+  [data-page="whole"] .list-in > * {
+    animation: none;
   }
   /* The index is inherited: without this, a list in the third section starts late. */
   :is([data-page] > *, .list-in) > :first-child {
     --motion-index: 0;
   }
-  /* Past the eighth the wait would show: the rest arrive together. */
+  /* Past the fourth the wait would show: the rest arrive together. */
   :is([data-page] > *, .list-in) > :nth-child(2) {
     --motion-index: 1;
   }
   :is([data-page] > *, .list-in) > :nth-child(3) {
     --motion-index: 2;
   }
-  :is([data-page] > *, .list-in) > :nth-child(4) {
+  :is([data-page] > *, .list-in) > :nth-child(n + 4) {
     --motion-index: 3;
-  }
-  :is([data-page] > *, .list-in) > :nth-child(5) {
-    --motion-index: 4;
-  }
-  :is([data-page] > *, .list-in) > :nth-child(6) {
-    --motion-index: 5;
-  }
-  :is([data-page] > *, .list-in) > :nth-child(7) {
-    --motion-index: 6;
-  }
-  :is([data-page] > *, .list-in) > :nth-child(n + 8) {
-    --motion-index: 7;
   }
   .pop-in {
     animation: motion-pop var(--motion-pop) var(--ease-out-soft) backwards;
@@ -117,6 +112,16 @@
   animation: motion-swap 200ms var(--ease-out-soft) backwards;
 }
 
+/*
+ * A placeholder waits a moment before it shows: most answers come from this
+ * computer in a few milliseconds, and would only make it flash.
+ */
+.skeleton {
+  animation:
+    motion-fade 200ms var(--ease-standard) 140ms backwards,
+    skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 350ms infinite;
+}
+
 /* What is in a picture has already arrived: its entrances must not play again. */
 .motion-ghost,
 .motion-ghost *,
@@ -161,10 +166,17 @@
   animation: motion-panel-out 150ms var(--ease-standard) forwards;
 }
 
+/* From half there and not from nothing, so a page never goes blank first. */
 @keyframes motion-rise {
   from {
-    opacity: 0;
-    transform: translateY(12px);
+    opacity: 0.5;
+    transform: translateY(8px);
+  }
+}
+/* Tailwind's own, which it leaves out of the styles unless its class is used. */
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.5;
   }
 }
 @keyframes motion-pop {

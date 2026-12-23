@@ -1,3 +1,5 @@
+import { numberFormat, relativeTimeFormat } from "./formatters";
+
 const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as const;
 const BYTES_PER_UNIT = 1000;
 
@@ -8,7 +10,7 @@ export function formatBytes(locale: string, bytes: number): string {
     value /= BYTES_PER_UNIT;
     unitIndex += 1;
   }
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     style: "unit",
     unit: BYTE_UNITS[unitIndex],
     unitDisplay: "short",
@@ -26,7 +28,7 @@ export function formatRelativeTime(locale: string, unixSeconds: number): string 
     ["hour", 3_600],
     ["minute", 60],
   ];
-  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
+  const formatter = relativeTimeFormat(locale, { numeric: "auto" });
   for (const [unit, size] of steps) {
     if (Math.abs(seconds) >= size) return formatter.format(Math.round(seconds / size), unit);
   }

@@ -9,7 +9,7 @@ export function Skeleton({ className, style }: { className?: string; style?: CSS
       aria-hidden
       style={style}
       className={cx(
-        "animate-pulse rounded-md bg-surface-raised",
+        "skeleton rounded-md bg-surface-raised",
         // Dialogs and hover cards have that very colour, which would hide it.
         "in-[[role=tooltip]]:bg-surface-hover in-[dialog]:bg-surface-hover",
         className,

@@ -19,6 +19,7 @@
   --navy-800: oklch(0.31 0.036 250);
   --navy-850: oklch(0.27 0.033 252);
   --navy-900: oklch(0.235 0.029 255);
+  /* The launcher's window starts in this colour: tauri.conf.json has it as #0f151f. */
   --navy-950: oklch(0.195 0.022 260);
   /* Light theme surfaces only. */
   --navy-25: oklch(0.985 0.004 245);
@@ -68,7 +69,7 @@
   --ten-foot-distance-normal: 1;
   --ten-foot-distance-far: 1.2;
   --ten-foot-focus-width: 0.15rem;
-  /* Hero art pans this far and this slowly; transform only. */
+  /* Hero art pans this far and this slowly, inside a box that much larger. */
   --ten-foot-pan-distance: 3%;
   --ten-foot-pan-duration: 40s;
 
@@ -311,19 +312,17 @@
     --color-focus: var(--platform-sega);
   }
 
-  @keyframes ten-foot-pan {
-    from {
-      transform: scale(1.08) translateX(calc(var(--ten-foot-pan-distance) * -1));
-    }
-    to {
-      transform: scale(1.08) translateX(var(--ten-foot-pan-distance));
-    }
-  }
-
   /* biome-ignore-start lint/complexity/noImportantStyles: the 10-foot focus ring must beat each component's thinner ring */
   :root[data-ten-foot] :focus-visible {
     outline: var(--ten-foot-focus-width) solid var(--color-focus) !important;
     outline-offset: var(--ten-foot-focus-width) !important;
+    --tw-ring-shadow: 0 0 var(--color-transparent) !important;
+    --tw-ring-offset-shadow: 0 0 var(--color-transparent) !important;
+  }
+  /* The launcher's gliding cursor is the ring, while a controller or keyboard is in
+     use. The outline stays, unseen: forced colours still draw it. */
+  :root[data-ten-foot][data-cursor="on"][data-input="focus"] :focus-visible {
+    outline-color: var(--color-transparent) !important;
   }
   /* biome-ignore-end lint/complexity/noImportantStyles: the 10-foot focus ring must beat each component's thinner ring */
 

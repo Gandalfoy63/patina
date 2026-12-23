@@ -19,7 +19,8 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   children?: ReactNode;
 };
 
-const ICON_SIZE: Record<ButtonSize, number> = { sm: 16, md: 16, lg: 20 };
+/** In rem: in Big Picture icons grow with the text beside them. */
+const ICON_SIZE: Record<ButtonSize, string> = { sm: "1rem", md: "1rem", lg: "1.25rem" };
 
 /**
  * A button. While `isLoading` it ignores clicks, so a double click never runs
