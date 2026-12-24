@@ -21,6 +21,7 @@ pub mod feed;
 pub mod game;
 pub mod lan;
 pub mod manifest;
+pub mod metadata;
 pub mod modpacks;
 pub mod multiplayer;
 pub mod netplay;

@@ -61,7 +61,7 @@ export function Tabs<T extends string>({
             onClick={() => onSelect(tab.id)}
             className={cx(
               // The underline is a pseudo-element, since borders cannot be scaled.
-              "relative -mb-px h-10 px-4 font-semibold transition-colors duration-(--duration-fast) ease-standard",
+              "shrink-0 whitespace-nowrap relative -mb-px h-10 px-4 font-semibold transition-colors duration-(--duration-fast) ease-standard",
               "after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-accent after:transition-transform after:duration-(--duration-slow) after:ease-standard",
               isSelected
                 ? "text-fg after:scale-x-100"

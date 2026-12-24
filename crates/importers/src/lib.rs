@@ -6,6 +6,7 @@
 pub mod amazon;
 pub mod archive;
 pub mod battlenet;
+pub mod console_title;
 pub mod dat;
 pub mod ea;
 pub mod epic;

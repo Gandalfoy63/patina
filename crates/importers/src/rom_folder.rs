@@ -52,18 +52,7 @@ impl LibrarySource for RomFolderSource {
                 source: std::io::Error::from(std::io::ErrorKind::NotFound),
             });
         }
-        let files = list_files(&self.root);
-        let parts = referenced_parts(&files);
-        let mut candidates: Vec<Candidate> = files
-            .iter()
-            .filter(|path| !parts.contains(*path))
-            .filter_map(|path| classify(path))
-            .collect();
-        candidates.sort_by(|left, right| left.path.cmp(&right.path));
-        Ok(group(candidates)
-            .into_iter()
-            .map(|candidate| self.to_game(candidate))
-            .collect())
+        Ok(self.games_among(&list_files(&self.root)))
     }
 }
 
@@ -172,6 +161,22 @@ pub fn game_files(main: &Path) -> GameFiles {
 }
 
 impl RomFolderSource {
+    /// The games these files make: tracks and discs are parts of theirs, and
+    /// a file whose platform is unclear is left out. Reads headers.
+    pub fn games_among(&self, files: &[PathBuf]) -> Vec<ImportedGame> {
+        let parts = referenced_parts(files);
+        let mut candidates: Vec<Candidate> = files
+            .iter()
+            .filter(|path| !parts.contains(*path))
+            .filter_map(|path| classify(path))
+            .collect();
+        candidates.sort_by(|left, right| left.path.cmp(&right.path));
+        group(candidates)
+            .into_iter()
+            .map(|candidate| self.to_game(candidate))
+            .collect()
+    }
+
     fn to_game(&self, candidate: Candidate) -> ImportedGame {
         let file_name = candidate
             .path
@@ -222,7 +227,7 @@ fn extension_of(path: &Path) -> Option<String> {
 }
 
 /// Files listed by `.cue`, `.gdi` and `.m3u` files: tracks and discs.
-fn referenced_parts(files: &[PathBuf]) -> HashSet<PathBuf> {
+pub fn referenced_parts(files: &[PathBuf]) -> HashSet<PathBuf> {
     let mut parts = HashSet::new();
     for file in files {
         let Some(extension) = extension_of(file) else {
@@ -326,18 +331,19 @@ fn first_track(cue: &Path) -> Option<PathBuf> {
 }
 
 /// `Game [0100ABCD12340000][v0].nsp` carries its title id in brackets.
-fn switch_title_id(path: &Path) -> Option<String> {
+pub fn switch_title_id(path: &Path) -> Option<String> {
     let name = path.file_name()?.to_string_lossy();
-    name.split(['[', ']']).find_map(|part| {
-        let is_title_id = part.len() == 16
-            && part.starts_with("01")
-            && part.bytes().all(|byte| byte.is_ascii_hexdigit());
-        is_title_id.then(|| part.to_ascii_uppercase())
-    })
+    name.split(['[', ']'])
+        .find(|part| is_switch_title_id(part))
+        .map(str::to_ascii_uppercase)
+}
+
+pub(crate) fn is_switch_title_id(text: &str) -> bool {
+    text.len() == 16 && text.starts_with("01") && text.bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
 /// The base game a Switch update (`...800`) or DLC belongs to.
-fn switch_base_id(title_id: &str) -> Option<String> {
+pub fn switch_base_id(title_id: &str) -> Option<String> {
     let value = u64::from_str_radix(title_id, 16).ok()?;
     if value & 0xFFF == 0 {
         return Some(format!("{value:016X}"));
@@ -392,7 +398,7 @@ fn group(candidates: Vec<Candidate>) -> Vec<Candidate> {
 }
 
 /// `Game (Disc 2) (USA)` gives `Game (USA)`; names without a disc number give `None`.
-fn strip_disc_number(stem: &str) -> Option<String> {
+pub fn strip_disc_number(stem: &str) -> Option<String> {
     let lower = stem.to_ascii_lowercase();
     let start = lower.find("(disc ").or_else(|| lower.find("(cd "))?;
     let end = start + lower[start..].find(')')? + 1;

@@ -210,7 +210,9 @@ pub const PLATFORMS: &[PlatformInfo] = &[
         name: "PlayStation 3",
         short_name: "PS3",
         emulators: &["rpcs3"],
-        formats: &["iso", "pkg"],
+        // `folder`: a disc or title as copied from the console, started from
+        // its `EBOOT.BIN`.
+        formats: &["iso", "pkg", "folder"],
         is_emulated: true,
         is_playable: true,
     },

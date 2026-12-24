@@ -294,3 +294,23 @@ Consequences: the Depot can write to and delete from the finished downloads fold
 Context: the owner finds groups useless and wants a one-way feed of games added to the Depot, a Steam-like friends list and profile pictures.
 
 Decision: groups, their chat, events, leaderboards and challenges are removed from the API and the launcher. Their tables stay, so no message is lost and an older Depot can open the database. Challenges the owner sets for everyone stay. The launcher shows only `new_game` entries of the feed; posts, comments and reviews keep their endpoints. Profile pictures are kept in the database, small, so backups hold them. RetroAchievements needs only a username: emulators submit unlocks with the person's own account, and the Depot reads public data with the owner's key.
+
+## 2026-12-24: Import disks are automatic
+
+Context: the owner has hundreds of games on shares, mixed with console backups, saves and films, and wants them brought into the library, sorted and described, without approving a plan.
+
+Decision:
+
+- The shares are mounted once as one tree, and folders of it are chosen in the page. Browsing shows folder names only.
+- A new disk is looked through at once, and games known for certain are moved while the scan goes on. Everything else waits for an answer and holds nothing up.
+- Because nobody checks first, certain means a title id, a DAT checksum, or one exact match by name and platform. Console data is never brought in, whatever the owner answers.
+- What moves: Switch, PlayStation 3, Wii U, Xbox 360 and PC games, ROMs with all their tracks and discs, and the updates and DLC of a game that is in the library. When: as soon as the file is read, once nothing in it changed for 10 minutes, during the first scan already; then every 6 hours for what was added.
+- What never moves: console backups, memory card folders, keys, saves, emuMMC, films, unfinished files. What waits: lone installers, game folders that hold saves, links, films, personal documents or photos or another game, PC folders where only the name speaks for the game, two different copies of one game, and every name that is not exactly one game.
+- A game goes to `<released>/<platform>/<format>/<title>/`. Switch updates and DLC lie beside the base package in that same folder, under their own names (`switch/nsp/Celeste/Celeste [<id ending in 000>][v0].nsp`, `Celeste [<id ending in 800>][v65536].nsp`), because their title ids already say what each one is. Wii U updates and DLC are folders, so they go in `Update <version>` and `DLC <title id>` inside the game's folder. PlayStation 3 packages and `.rap` licences lie beside the game.
+- Every move is written down before it begins, checked before an original is deleted, and can be undone. Undone once, a game does not come back by itself.
+- An archive is unpacked and stays on the disk. A disk the Depot cannot write to is copied from.
+- A game whose library folder is mounted at another path keeps its id, settings and installs: the scan knows it by its place in the library and its files.
+- PlayStation 3 games as folders are a format of their own (`folder`), started from `EBOOT.BIN`.
+- Imported games in a released folder the owner replaces stay: saving adds the old folder to the storage folders.
+
+Consequences: the Depot can write to and delete from the folders added as disks. Without IGDB keys, console games that carry no id of their own all wait for an answer.

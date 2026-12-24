@@ -102,6 +102,15 @@ pub enum SourceRequest {
     IgdbSeries {
         name: String,
     },
+    /// Everything that describes the games with a name like this one.
+    IgdbDetails {
+        title: String,
+        platform: Platform,
+    },
+    /// The same for one game, by IGDB's own id.
+    IgdbById {
+        id: u64,
+    },
     SteamGridSearch {
         title: String,
     },
@@ -227,7 +236,10 @@ pub fn is_retro_user(user: &str) -> bool {
 impl SourceRequest {
     pub fn service(&self) -> Service {
         match self {
-            Self::IgdbGame { .. } | Self::IgdbSeries { .. } => Service::Igdb,
+            Self::IgdbGame { .. }
+            | Self::IgdbSeries { .. }
+            | Self::IgdbDetails { .. }
+            | Self::IgdbById { .. } => Service::Igdb,
             Self::SteamGridSearch { .. } | Self::SteamGridImages { .. } => Service::SteamGridDb,
             Self::SteamSchema { .. }
             | Self::SteamUnlocks { .. }
@@ -248,6 +260,7 @@ impl SourceRequest {
     pub fn problem(&self) -> Option<&'static str> {
         let is_valid = match self {
             Self::IgdbGame { title: text, .. }
+            | Self::IgdbDetails { title: text, .. }
             | Self::IgdbSeries { name: text }
             | Self::ModioGames { query: text }
             | Self::ModioMods {
@@ -272,6 +285,10 @@ impl SourceRequest {
         match self {
             Self::IgdbGame { title, platform } => igdb(igdb_game_query(title, *platform)),
             Self::IgdbSeries { name } => igdb(igdb_series_query(name)),
+            Self::IgdbDetails { title, platform } => igdb(igdb_details_query(title, *platform)),
+            Self::IgdbById { id } => igdb(format!(
+                "fields {IGDB_DETAIL_FIELDS}; where id = {id}; limit 1;"
+            )),
             Self::SteamGridSearch { title } => Upstream::get(
                 format!("/search/autocomplete/{}", encode_segment(title)),
                 Vec::new(),
@@ -450,6 +467,24 @@ fn igdb_game_query(title: &str, platform: Platform) -> String {
     )
 }
 
+/// Field names as in api-docs.igdb.com (Game, Age Rating, External Game,
+/// Release Date).
+const IGDB_DETAIL_FIELDS: &str = "name,summary,first_release_date,game_type,version_parent,\
+     genres.name,involved_companies.developer,involved_companies.publisher,\
+     involved_companies.company.name,aggregated_rating,age_ratings.organization,\
+     age_ratings.rating_category.rating,release_dates.y,release_dates.platform,\
+     external_games.uid,external_games.external_game_source,\
+     cover.image_id,artworks.image_id";
+const MAX_IGDB_DETAILS: usize = 20;
+
+fn igdb_details_query(title: &str, platform: Platform) -> String {
+    let title = igdb_quoted(title);
+    let filter = igdb_platform_id(platform)
+        .map(|id| format!(" where platforms = ({id});"))
+        .unwrap_or_default();
+    format!("search \"{title}\"; fields {IGDB_DETAIL_FIELDS};{filter} limit {MAX_IGDB_DETAILS};")
+}
+
 /// Every game in the collection or franchise named `name`: the names the
 /// launcher keeps come from those two fields of IGDB's own answers.
 /// Filters on an expanded field use a dot (api-docs.igdb.com, Filters).
@@ -483,6 +518,17 @@ mod tests {
         .unwrap();
         assert!(query.starts_with("search \"Halo\";"));
         assert!(query.contains("where platforms = (12);"));
+        let query = SourceRequest::IgdbDetails {
+            title: "a\"; where id = 1".to_owned(),
+            platform: Platform::Switch,
+        }
+        .upstream()
+        .body
+        .unwrap();
+        assert!(query.starts_with(r#"search "a\"; where id = 1"; fields name,"#));
+        assert!(
+            query.ends_with("cover.image_id,artworks.image_id; where platforms = (130); limit 20;")
+        );
     }
 
     #[test]

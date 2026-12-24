@@ -782,6 +782,478 @@ pub enum ImportState {
     },
 }
 
+/// A folder of the shares tree (`PATINA_DEPOT_SHARES_DIR`) the owner added in
+/// the page. From then on the Depot looks through it by itself, and moves the
+/// games it knows for certain to the library. Nothing outside the added
+/// folders is ever looked at.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportDisk {
+    /// The folder's name, unless the owner gave another.
+    pub name: String,
+    /// Relative to the shares tree.
+    #[serde(default)]
+    pub path: String,
+    /// False while the disk or share cannot be read. What is known about it
+    /// stays.
+    pub is_available: bool,
+    /// False when it is mounted read only: its games can be copied, not moved.
+    pub is_writable: bool,
+    pub mode: DiskMode,
+    /// True for a new disk: looked through by itself, again and again, and
+    /// games known for certain go in without asking. False is a paused disk,
+    /// looked through and imported from only when asked.
+    pub is_automatic: bool,
+    /// Folders inside the disk that are never looked at.
+    pub skipped_folders: Vec<String>,
+    #[ts(type = "number | null")]
+    pub scanned_at: Option<i64>,
+    /// When it is looked through again by itself.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub next_scan_at: Option<i64>,
+    pub activity: DiskActivity,
+    pub counts: DiskCounts,
+    /// The owner asked for a look that has not begun yet.
+    #[serde(default)]
+    pub is_scan_requested: bool,
+    /// Items the owner answered or asked for that are not in yet.
+    #[serde(default)]
+    pub asked_for: u32,
+}
+
+/// Why something with a disk could not go on. The page has its own sentence
+/// for each.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskProblem {
+    NoSpace,
+    /// The library's folder is missing, or its share is not mounted.
+    LibraryAway,
+    TorrentClientAway,
+    /// qBittorrent's folders could not be matched with the ones here.
+    TorrentPaths,
+    DestinationTaken,
+    SourceChanged,
+    /// Something else is where the files were.
+    SourceTaken,
+    FileMissing,
+    CopyDiffers,
+    NotWritable,
+    /// The archive holds console data.
+    Protected,
+    ArchiveDamaged,
+    /// The game is no longer in the library as it was put there.
+    LibraryChanged,
+    HasMore,
+    /// Files that could not go back wait in a hidden folder of the library.
+    FilesKept,
+    Interrupted,
+    /// The disk stopped answering.
+    DiskSilent,
+    Unreadable,
+    /// The Depot uses this folder for something else now.
+    FolderTaken,
+    #[default]
+    Other,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskMode {
+    /// Taken off the disk once its copy in the library is checked.
+    #[default]
+    Move,
+    /// Left on the disk as it is.
+    Copy,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskActivity {
+    Idle,
+    Scanning {
+        files: u32,
+    },
+    Importing {
+        title: String,
+        done: u32,
+        total: u32,
+        #[ts(type = "number")]
+        done_bytes: i64,
+        #[ts(type = "number")]
+        total_bytes: i64,
+    },
+    /// The reason is written for the owner and never holds a full path.
+    Failed {
+        reason: String,
+        #[serde(default)]
+        code: DiskProblem,
+    },
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskCounts {
+    pub ready: u32,
+    pub to_answer: u32,
+    pub duplicates: u32,
+    pub left_alone: u32,
+    pub imported: u32,
+    pub failed: u32,
+    /// Of what is ready.
+    #[ts(type = "number")]
+    pub ready_bytes: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskItemKind {
+    Game,
+    /// Goes with its game, never on its own.
+    Update,
+    Dlc,
+    System,
+    Tool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskItemStatus {
+    /// Known for certain: goes in by itself, or once asked on a paused disk.
+    Ready,
+    /// The title or the platform needs the owner's answer.
+    NeedsAnswer,
+    /// The library has this game and version already, or the disk holds
+    /// different copies of it (`same_as`) and the owner picks one. Never
+    /// deleted.
+    Duplicate,
+    LeftAlone {
+        reason: LeftAloneReason,
+    },
+    Importing,
+    Imported,
+    Failed {
+        reason: String,
+        #[serde(default)]
+        code: DiskProblem,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum LeftAloneReason {
+    /// A console's own backup, its memory card, its keys or its saves. Never
+    /// imported, whatever the owner answers.
+    ConsoleBackup,
+    /// A film, a series or music.
+    Media,
+    /// An update, DLC or licence whose game is not in the library, nor about
+    /// to go in. Goes in by itself once the game is there.
+    GameMissing,
+    /// A download or a copy in progress, or a damaged file. Looked at again
+    /// by itself.
+    NotFinished,
+    /// An emulator or another program, not a game.
+    Program,
+    /// One game cut in several files, which must be joined first.
+    InParts,
+    /// A game in a form no emulator starts, such as an encrypted title.
+    NotPlayable,
+    ByOwner,
+}
+
+/// Something found on a disk, with where it would go.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskItem {
+    #[ts(type = "number")]
+    pub id: i64,
+    /// Relative to the disk.
+    pub path: String,
+    pub kind: DiskItemKind,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub guess: ImportGuess,
+    pub matches: Vec<RecognisedGame>,
+    /// The game an update or DLC goes with.
+    pub goes_with: Option<String>,
+    /// Folder it would go to, relative to the released or tools folder.
+    pub destination: Option<String>,
+    /// Other copies of this game and version on the disk.
+    #[serde(default)]
+    pub same_as: Vec<String>,
+    /// The owner said what it is. A reset takes that back.
+    #[serde(default)]
+    pub is_answered: bool,
+    pub status: DiskItemStatus,
+}
+
+/// How many items of a list lie in one folder at the top of the disk.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskFolderCount {
+    /// Empty for what lies directly on the disk.
+    pub folder: String,
+    pub count: u32,
+}
+
+/// `GET /api/v1/admin/disks/{name}/items?status=&search=&cursor=`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskItems {
+    pub items: Vec<DiskItem>,
+    /// Of the whole list, not of this page.
+    #[serde(default)]
+    pub folders: Vec<DiskFolderCount>,
+    #[ts(type = "number | null")]
+    pub next_cursor: Option<i64>,
+}
+
+/// `GET /api/v1/admin/disks`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ImportDisks {
+    /// False until there is a shares tree and imports are on.
+    pub is_enabled: bool,
+    /// The shares tree is there: `GET /api/v1/admin/folders` can be used.
+    #[serde(default)]
+    pub has_shares: bool,
+    #[serde(default)]
+    pub has_import_folder: bool,
+    pub disks: Vec<ImportDisk>,
+    pub platforms: Vec<ImportPlatform>,
+    /// Hidden folders in the library that a move left behind and that no move
+    /// under way knows. They may hold the only copy of something, so the
+    /// Depot never removes them. Relative to the storage folder's name.
+    #[serde(default)]
+    pub leftovers: Vec<String>,
+}
+
+/// `POST /api/v1/admin/disks`: the automatic import starts by itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct AddDisk {
+    /// Relative to the shares tree.
+    pub path: String,
+    /// The folder's name when left out.
+    #[serde(default)]
+    #[ts(optional = nullable)]
+    pub name: Option<String>,
+}
+
+/// What the Depot already uses a folder for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum FolderUse {
+    /// A storage folder, or where imported games go.
+    Library,
+    Tools,
+    Import,
+    Finished,
+    Backup,
+    Data,
+    Disk {
+        name: String,
+    },
+}
+
+/// One folder of the shares tree.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ShareFolder {
+    pub name: String,
+    /// Relative to the shares tree; empty for the tree itself.
+    pub path: String,
+    /// As the folder settings take it.
+    pub full_path: String,
+    pub is_readable: bool,
+    pub is_writable: bool,
+    #[ts(type = "number | null")]
+    pub free_bytes: Option<i64>,
+    /// What this very folder is used for.
+    pub used_for: Vec<FolderUse>,
+    /// Whether it can be added as a disk.
+    pub can_be_disk: bool,
+}
+
+/// `GET /api/v1/admin/folders?path=`: one level of the shares tree. Folder
+/// names only, never a file's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct FolderListing {
+    pub folder: ShareFolder,
+    /// `None` at the top of the tree.
+    pub parent: Option<String>,
+    pub folders: Vec<ShareFolder>,
+    /// More folders than are listed.
+    pub is_truncated: bool,
+    /// What a quick look says would be left alone if this folder became a
+    /// disk. The scan looks further.
+    pub left_alone: Vec<LeftAloneReason>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskMoveState {
+    /// Under way, or waiting for its disk to come back.
+    Moving,
+    Done,
+    Undoing,
+    /// Back where it was.
+    Undone,
+    /// Nothing went in; the files are where they were.
+    Failed {
+        reason: String,
+        #[serde(default)]
+        code: DiskProblem,
+    },
+}
+
+/// One line of the written history: what went where.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskMove {
+    #[ts(type = "number")]
+    pub id: i64,
+    /// The disk's name, also after it was forgotten.
+    pub disk: String,
+    /// Where it was, relative to the disk.
+    pub path: String,
+    pub title: String,
+    pub kind: DiskItemKind,
+    /// The folder it is in now, in full.
+    pub destination: String,
+    /// The original stayed on the disk: Copy mode, a read only disk, or an
+    /// archive that was unpacked.
+    pub was_copied: bool,
+    pub files: u32,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub state: DiskMoveState,
+    #[ts(type = "number")]
+    pub started_at: i64,
+    #[ts(type = "number | null")]
+    pub finished_at: Option<i64>,
+    /// `POST /api/v1/admin/disk-history/{id}/undo` can put it back now.
+    pub can_undo: bool,
+}
+
+/// `GET /api/v1/admin/disk-history?disk=&cursor=`, the latest first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskMoves {
+    pub moves: Vec<DiskMove>,
+    #[ts(type = "number | null")]
+    pub next_cursor: Option<i64>,
+}
+
+/// `PATCH /api/v1/admin/disks/{name}`. Missing fields stay as they are.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct DiskChanges {
+    pub mode: Option<DiskMode>,
+    pub is_automatic: Option<bool>,
+    pub skipped_folders: Option<Vec<String>>,
+}
+
+/// `POST /api/v1/admin/disks/{name}/import`. No ids means all that is ready.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(default)]
+#[ts(export)]
+pub struct DiskImport {
+    #[ts(type = "Array<number>")]
+    pub ids: Vec<i64>,
+}
+
+/// `PATCH /api/v1/admin/disks/{name}/items/{id}`: the owner's answer.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+#[ts(export)]
+pub enum DiskAnswer {
+    /// Goes in next, also on a paused disk.
+    Import {
+        request: ImportRequest,
+    },
+    LeaveAlone,
+    /// Back to what the scan found.
+    Reset,
+}
+
+/// `POST /api/v1/admin/disks/{name}/answers`: several answers at once, up to
+/// 500. One that is refused does not hold up the others.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskAnswers {
+    pub answers: Vec<DiskItemAnswer>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskItemAnswer {
+    #[ts(type = "number")]
+    pub id: i64,
+    pub answer: DiskAnswer,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct DiskAnswersResult {
+    pub answered: u32,
+    /// The ones that could not be answered: gone, or on their way already.
+    #[ts(type = "Array<number>")]
+    pub refused: Vec<i64>,
+}
+
+/// `GET /api/v1/admin/metadata`: how much of the library is described.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MetadataStatus {
+    pub is_running: bool,
+    pub games: u32,
+    pub described: u32,
+    pub with_pictures: u32,
+    /// Games no service recognised for certain: the owner can pick one.
+    pub unrecognised: u32,
+    /// The first of them, by title.
+    #[serde(default)]
+    pub unrecognised_games: Vec<crate::metadata::UnrecognisedGame>,
+    /// Games a service did not answer for: asked again by themselves.
+    #[serde(default)]
+    pub failed: u32,
+    /// Without an IGDB key, consoles' own games and older ones are rarely
+    /// recognised.
+    #[serde(default)]
+    pub has_igdb: bool,
+    /// Services that refuse the owner's key. Nothing is known of a game they
+    /// were asked about, which is not the same as not recognised.
+    #[serde(default)]
+    pub refused: Vec<crate::metadata::MetadataService>,
+    /// Of the look under way: how many games were looked up, of how many.
+    #[serde(default)]
+    pub looked_up: u32,
+    #[serde(default)]
+    pub to_look_up: u32,
+    /// The owner asked for a look that has not begun yet.
+    #[serde(default)]
+    pub is_requested: bool,
+    /// A service is away: the next try, unless the owner asks for one.
+    #[serde(default)]
+    #[ts(type = "number | null")]
+    pub paused_until: Option<i64>,
+    #[ts(type = "number | null")]
+    pub finished_at: Option<i64>,
+}
+
 /// `POST /api/v1/admin/imports/files/{name}/import`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
 #[ts(export)]
