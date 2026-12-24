@@ -421,6 +421,8 @@ pub enum GameStatus {
     /// Found by a scan; the owner confirms it before anyone sees it.
     Review,
     Ready,
+    /// The owner took it off the Depot: the files stay, nobody is offered it.
+    Hidden,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
@@ -467,6 +469,120 @@ pub struct AdminGame {
     pub is_current_build: bool,
     #[serde(default)]
     pub art: GameArt,
+    #[serde(default)]
+    pub contents: ContentSummary,
+}
+
+/// What a game's folder holds, in short, for the list of games.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ContentSummary {
+    pub updates: u32,
+    pub dlc: u32,
+    /// A newer update was released than the newest one here.
+    pub needs_update: bool,
+    /// Released DLC that is not here. Only DLC with a known name counts.
+    pub missing_dlc: u32,
+    pub online: Option<OnlinePlay>,
+}
+
+/// Files in a PC game that change how it plays online, told by their names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum OnlinePlay {
+    /// An online fix: plays with people who have the same one.
+    OnlineFix,
+    /// A Steam emulator: plays over a local network.
+    LocalNetwork,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[serde(rename_all = "snake_case")]
+#[ts(export)]
+pub enum ContentPart {
+    Base,
+    Update,
+    Dlc,
+    /// A licence file a PlayStation 3 package needs.
+    Licence,
+    /// Something else, or what cannot be told from its name.
+    Other,
+}
+
+/// A package, or a folder that is one part of a game.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ContentItem {
+    /// File or folder, relative to the game's folder. Empty for the whole of it.
+    pub path: String,
+    pub part: ContentPart,
+    pub title_id: Option<String>,
+    /// As the console counts versions, such as `v65536`, or as written.
+    pub version: Option<String>,
+    /// The name of the DLC, when it is known.
+    pub name: Option<String>,
+    /// `2024-08-21`.
+    pub released: Option<String>,
+    /// A later version of this very title is known.
+    pub is_outdated: bool,
+    /// A later version of this very title is also here.
+    pub is_superseded: bool,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    pub file_count: u32,
+    /// Files with a checksum: launchers get the game once all have one.
+    pub checked_count: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct MissingContent {
+    pub title_id: String,
+    pub name: Option<String>,
+    pub version: Option<String>,
+    pub released: Option<String>,
+}
+
+/// How a game compares with what was released for it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct ReleasedContent {
+    /// The newest update, when it is not here.
+    pub missing_update: Option<MissingContent>,
+    /// Named DLC that is not here, the newest first.
+    pub missing_dlc: Vec<MissingContent>,
+    /// DLC that is not here and has no known name: often another region's.
+    pub unnamed_dlc: u32,
+    /// When the list of releases was last fetched.
+    #[ts(type = "number")]
+    pub checked_at: i64,
+}
+
+/// `GET /api/v1/admin/games/{id}/contents`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct GameContents {
+    pub items: Vec<ContentItem>,
+    /// `None` when there is no list for this console, or none of this game.
+    pub released: Option<ReleasedContent>,
+    /// Whether the Depot can compare games of this console at all.
+    pub can_compare: bool,
+    pub online: Option<OnlinePlay>,
+}
+
+/// A game launchers cannot download yet: its files are still being checked.
+/// `GET /api/v1/games/pending`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TS)]
+#[ts(export)]
+pub struct PendingGame {
+    pub id: String,
+    pub title: String,
+    pub platform: Platform,
+    #[ts(type = "number")]
+    pub size_bytes: i64,
+    #[ts(type = "number")]
+    pub checked_bytes: i64,
 }
 
 /// The pictures the Depot found for a game, served by

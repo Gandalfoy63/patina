@@ -19,6 +19,8 @@ type DialogProps = {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** Buttons at the top, before the close button. */
+  actions?: ReactNode;
   /** `lg` for dialogs that show lists or plans; `side` for a full-height panel on the right, like Steam's quick settings. */
   size?: "md" | "lg" | "side";
   /** While something runs that closing would not stop: no close button, and Escape does nothing. */
@@ -152,6 +154,7 @@ export function Dialog({
   isOpen,
   title,
   closeLabel,
+  actions,
   onClose,
   children,
   footer,
@@ -218,7 +221,12 @@ export function Dialog({
           <div className={cx("flex flex-col", size === "side" && "h-full")}>
             <header className="flex items-center justify-between gap-4 border-b border-border px-6 py-4">
               <h2 className="text-lg font-semibold">{title}</h2>
-              {!isLocked && <IconButton icon={X} label={closeLabel} size="sm" onClick={onClose} />}
+              <div className="flex shrink-0 items-center gap-1">
+                {actions}
+                {!isLocked && (
+                  <IconButton icon={X} label={closeLabel} size="sm" onClick={onClose} />
+                )}
+              </div>
             </header>
             <div className={cx("px-6 py-4", size === "side" && "min-h-0 flex-1 overflow-y-auto")}>
               {children}

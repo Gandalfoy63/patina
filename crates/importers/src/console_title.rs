@@ -114,6 +114,31 @@ pub fn switch_file(path: &Path) -> Option<SwitchFile> {
     })
 }
 
+/// The names of the files in an `nsp` package, from its table. `None` when
+/// it is not one. Blocking.
+pub fn switch_package_files(path: &Path) -> Option<Vec<String>> {
+    let mut file = File::open(path).ok()?;
+    let start = read_at(&mut file, 0, 16).ok()?;
+    let count = number_at(&start, 4)?;
+    let names_length = number_at(&start, 8)?;
+    if &start[..4] != b"PFS0"
+        || count > MAX_PACKAGE_FILES
+        || u64::from(names_length) > MAX_TABLE_BYTES
+    {
+        return None;
+    }
+    let entries_length = usize::try_from(count).ok()? * PFS_ENTRY_BYTES;
+    let table_length = entries_length + usize::try_from(names_length).ok()?;
+    let table = read_at(&mut file, 16, table_length).ok()?;
+    let (entries, names) = table.split_at(entries_length);
+    entries
+        .as_chunks::<PFS_ENTRY_BYTES>()
+        .0
+        .iter()
+        .map(|entry| text_at(names, usize::try_from(number_at(entry, 16)?).ok()?))
+        .collect()
+}
+
 fn cartridge(file: &mut File, path: &Path, length: u64) -> Option<SwitchFile> {
     let header = read_at(file, CARTRIDGE_HEADER, 0x20).ok()?;
     if &header[..4] != b"HEAD" {

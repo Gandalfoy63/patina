@@ -314,3 +314,7 @@ Decision:
 - Imported games in a released folder the owner replaces stay: saving adds the old folder to the storage folders.
 
 Consequences: the Depot can write to and delete from the folders added as disks. Without IGDB keys, console games that carry no id of their own all wait for an answer.
+
+## 2026-12-24: Switch releases come from titledb
+
+The Depot says when a newer Switch update or DLC exists by comparing title ids and versions in file names with [titledb](https://github.com/blawar/titledb) (MIT). It fetches the whole list, about 140 MB, at most daily and only when an ETag changed, and only while it holds Switch games, so nobody learns which games those are. The compact result is in `title_list`. Other consoles and PC games have no dependable list, and the page says so rather than guess.
